@@ -2,6 +2,7 @@
   "expo": {
     "name": "fran-costuras-app",
     "slug": "fran-costuras-app",
+    "scheme": "fran-costuras",
     "version": "1.0.0",
     "platforms": [
       "android"

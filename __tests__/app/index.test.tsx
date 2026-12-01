@@ -5,9 +5,9 @@ import {
   waitFor,
 } from "@testing-library/react-native";
 
-import apiAuth from "../src/api/auth";
-import { cerrarSesion, inactividadExpirada } from "../src/auth/sesion";
-import PantallaPrincipal from "./index";
+import apiAuth from "../../src/api/auth";
+import { cerrarSesion, inactividadExpirada } from "../../src/auth/sesion";
+import PantallaPrincipal from "../../app/index";
 
 jest.mock("expo-router", () => {
   const React = jest.requireActual("react");
@@ -18,15 +18,15 @@ jest.mock("expo-router", () => {
   };
 });
 
-jest.mock("../src/api/pedidos", () => ({
+jest.mock("../../src/api/pedidos", () => ({
   listarMisPedidos: jest.fn(async () => ({ count: 0, results: [] })),
 }));
 
-jest.mock("../src/api/auth", () => ({
+jest.mock("../../src/api/auth", () => ({
   __esModule: true,
-  ...jest.requireActual("../src/api/auth"),
+  ...jest.requireActual("../../src/api/auth"),
   default: {
-    ...jest.requireActual("../src/api/auth").default,
+    ...jest.requireActual("../../src/api/auth").default,
     login: jest.fn(),
     refresh: jest.fn(),
     yo: jest.fn(),
@@ -35,7 +35,7 @@ jest.mock("../src/api/auth", () => ({
   },
 }));
 
-jest.mock("../src/auth/sesion", () => ({
+jest.mock("../../src/auth/sesion", () => ({
   guardarTokens: jest.fn(),
   leerTokens: jest.fn(async () => ({ acceso: "access", refresco: "refresh" })),
   marcarUso: jest.fn(),
