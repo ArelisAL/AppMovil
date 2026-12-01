@@ -11,7 +11,7 @@ const MAX_BYTES = 2 * 1024 * 1024;
  * La API vuelve a validar tipo y tamaño; aquí solo se ayuda a la usuaria.
  * Devuelve null si cancela; lanza Error con un mensaje claro si algo falla.
  */
-export async function elegirImagen(origen: OrigenImagen): Promise<ArchivoImagen | null> {
+export async function elegirImagen(origen: OrigenImagen, prefijo = "tela"): Promise<ArchivoImagen | null> {
   // La galería usa el selector del sistema y no necesita permiso; la cámara sí.
   if (origen === "camara") {
     const permiso = await ImagePicker.requestCameraPermissionsAsync();
@@ -40,5 +40,5 @@ export async function elegirImagen(origen: OrigenImagen): Promise<ArchivoImagen 
     throw new Error("La imagen debe ser JPG, PNG o WebP.");
   }
   const extension = mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg";
-  return { uri: foto.uri, mimeType, nombre: foto.fileName ?? `tela.${extension}` };
+  return { uri: foto.uri, mimeType, nombre: foto.fileName ?? `${prefijo}.${extension}` };
 }
