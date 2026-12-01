@@ -8,6 +8,7 @@ import {
 import apiAuth from "../../src/api/auth";
 import { cerrarSesion, inactividadExpirada } from "../../src/auth/sesion";
 import PantallaPrincipal from "../../app/index";
+import { listarMisPedidos } from "../../src/api/pedidos";
 
 jest.mock("expo-router", () => {
   const React = jest.requireActual("react");
@@ -20,6 +21,7 @@ jest.mock("expo-router", () => {
 
 jest.mock("../../src/api/pedidos", () => ({
   listarMisPedidos: jest.fn(async () => ({ count: 0, results: [] })),
+  resumenMisPedidos: jest.fn(async () => ({ pendientes: 2, enProceso: 1, terminados: 3, proximos: [] })),
 }));
 
 jest.mock("../../src/api/auth", () => ({
@@ -94,5 +96,22 @@ describe("PantallaPrincipal (pantalla principal de sesión, 2.2)", () => {
     });
     await fireEvent.press(boton);
     await waitFor(() => expect(cerrar).toHaveBeenCalled());
+  });
+
+  it("muestra el resumen de estados y busca por código o cliente como en la web", async () => {
+    api.yo.mockResolvedValue({
+      id: 7,
+      nombre: "María López",
+      email: "maria@ejemplo.com",
+      rol: "costurera",
+      activo: true,
+      debe_cambiar_contraseña: false,
+    });
+    await render(<PantallaPrincipal />);
+    expect(await screen.findByText("Esperan que los inicies")).toBeTruthy();
+    expect(screen.getByText("3")).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText("Buscar por código o nombre del cliente"), "FC-0007");
+    await fireEvent.press(screen.getByRole("button", { name: "Buscar" }));
+    await waitFor(() => expect(jest.mocked(listarMisPedidos)).toHaveBeenLastCalledWith(undefined, 1, "FC-0007"));
   });
 });

@@ -8,6 +8,7 @@ export interface PedidoMovil {
   cliente_nombre: string;
   prenda_nombre: string;
   categoria_codigo: string;
+  categoria_nombre?: string;
   fecha_entrega: string;
   estado: string;
   descripcion: string;
@@ -51,16 +52,50 @@ interface Pagina<T> {
 export async function listarMisPedidos(
   estado?: string,
   page = 1,
+  q = "",
 ): Promise<Pagina<PedidoMovil>> {
+  const busqueda = q.trim() ? { q: q.trim() } : {};
   const { data } = await api.get<Pagina<PedidoMovil>>("/mis-pedidos/", {
     params: estado
       ? {
           estado,
           page,
+          ...busqueda,
           ...(estado === "ENTREGADO" ? { incluir_entregados: true } : {}),
         }
-      : { page, incluir_entregados: true },
+      : { page, ...busqueda, incluir_entregados: true },
   });
+  return data;
+}
+
+/** Cifras de «Inicio · Mi resumen» (mismo cálculo que ResumenTaller en Frontend). */
+export async function resumenMisPedidos(): Promise<{
+  pendientes: number;
+  enProceso: number;
+  terminados: number;
+  proximos: PedidoMovil[];
+}> {
+  const activos = (estado?: string) =>
+    api
+      .get<Pagina<PedidoMovil>>("/mis-pedidos/", { params: estado ? { estado, page: 1 } : { page: 1 } })
+      .then(({ data }) => data);
+  const [pendientes, enProceso, terminados, todos] = await Promise.all([
+    activos("PENDIENTE"),
+    activos("EN_PROCESO"),
+    activos("TERMINADO"),
+    activos(),
+  ]);
+  return {
+    pendientes: pendientes.count,
+    enProceso: enProceso.count,
+    terminados: terminados.count,
+    proximos: todos.results.slice(0, 5),
+  };
+}
+
+/** PATCH /pedidos/{codigo}/notas/ — la costurera también escribe la nota interna, igual que en la web. */
+export async function guardarNotaInterna(codigo: string, nota_interna: string): Promise<PedidoMovil> {
+  const { data } = await api.patch<PedidoMovil>(`/pedidos/${codigo}/notas/`, { nota_interna });
   return data;
 }
 

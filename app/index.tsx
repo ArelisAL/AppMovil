@@ -9,10 +9,10 @@ import {
 } from "react-native";
 
 import apiAuth, { esAdministradora, esCosturera, mensajeDeError, type Usuario } from "../src/api/auth";
-import { listarMisPedidos, type PedidoMovil } from "../src/api/pedidos";
+import { listarMisPedidos, resumenMisPedidos, type PedidoMovil } from "../src/api/pedidos";
 import { cerrarSesion, inactividadExpirada, leerTokens } from "../src/auth/sesion";
 import { estilos } from "../src/theme/estilos";
-import { EstadoPedido, IconoCostura, colorEstado } from "../src/components/Marca";
+import { CampoMarca, EstadoPedido, IconoCostura, colorEstado } from "../src/components/Marca";
 import { espacio, marca, radio, tema, tipo } from "../src/theme/marca";
 
 const ESTADOS = ["Todos", "PENDIENTE", "EN_PROCESO", "TERMINADO", "ENTREGADO"];
@@ -29,10 +29,17 @@ export default function PantallaPrincipal() {
   const [total, setTotal] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [busqueda, setBusqueda] = useState("");
+  const [buscado, setBuscado] = useState("");
+  const [resumen, setResumen] = useState<{ pendientes: number; enProceso: number; terminados: number } | null>(null);
 
   const cargarPedidos = useCallback(async () => {
     try {
-      const datos = await listarMisPedidos(estado === "Todos" ? undefined : estado, pagina);
+      const [datos, cifras] = await Promise.all([
+        listarMisPedidos(estado === "Todos" ? undefined : estado, pagina, buscado),
+        resumenMisPedidos(),
+      ]);
+      setResumen(cifras);
       setPedidos(datos.results);
       setTotal(datos.count);
       setError(null);
@@ -41,7 +48,7 @@ export default function PantallaPrincipal() {
     } finally {
       setCargando(false);
     }
-  }, [estado, pagina]);
+  }, [estado, pagina, buscado]);
 
   useFocusEffect(
     useCallback(() => {
@@ -89,6 +96,37 @@ export default function PantallaPrincipal() {
         <Text style={estilos.nota}>{total} asignado{total === 1 ? "" : "s"}</Text>
       </View>
 
+      {resumen ? (
+        <View style={styles.cifras} accessibilityLabel="Resumen de mis pedidos">
+          {[
+            { titulo: "Pendientes", cifra: resumen.pendientes, detalle: "Esperan que los inicies", fondo: marca.amarilloSuave },
+            { titulo: "En proceso", cifra: resumen.enProceso, detalle: "Trabajando en ellos", fondo: marca.celestePastel },
+            { titulo: "Terminados", cifra: resumen.terminados, detalle: "Listos para entregar", fondo: marca.verdeMenta },
+          ].map((m) => (
+            <View key={m.titulo} style={[styles.cifra, { backgroundColor: m.fondo }]}>
+              <Text style={styles.cifraTitulo}>{m.titulo}</Text>
+              <Text style={styles.cifraValor}>{m.cifra}</Text>
+              <Text style={styles.cifraDetalle}>{m.detalle}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      <CampoMarca
+        icono="buscar"
+        placeholder="Código o nombre del cliente"
+        accessibilityLabel="Buscar por código o nombre del cliente"
+        value={busqueda}
+        onChangeText={setBusqueda}
+        returnKeyType="search"
+        onSubmitEditing={() => { setBuscado(busqueda); setPagina(1); setCargando(true); }}
+        accion={
+          <Pressable accessibilityRole="button" accessibilityLabel="Buscar" hitSlop={6} onPress={() => { setBuscado(busqueda); setPagina(1); setCargando(true); }}>
+            <Text style={styles.paginaEnlace}>Buscar</Text>
+          </Pressable>
+        }
+      />
+
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtros}>
         {ESTADOS.map((opcion) => {
           const activo = estado === opcion;
@@ -112,7 +150,7 @@ export default function PantallaPrincipal() {
         <View style={styles.vacio}>
           <IconoCostura nombre="carrete" size={28} color={tema.encabezado} />
           <Text style={estilos.seccion}>Todo listo por aquí</Text>
-          <Text style={[estilos.texto, styles.centrado]}>No tienes pedidos en este estado. Cuando te asignen uno, aparecerá en esta lista.</Text>
+          <Text style={[estilos.texto, styles.centrado]}>{buscado ? "No hay pedidos tuyos que coincidan con la búsqueda." : "No tienes pedidos en este estado. Cuando te asignen uno, aparecerá en esta lista."}</Text>
         </View>
       ) : null}
 
@@ -170,6 +208,11 @@ const styles = StyleSheet.create({
   cabecera: { gap: 4 },
   saludo: { fontSize: 15, lineHeight: 20, fontWeight: "500", color: tema.encabezado },
   centrado: { textAlign: "center" },
+  cifras: { flexDirection: "row", gap: 6 },
+  cifra: { flex: 1, gap: 2, padding: 10, borderRadius: radio.campo },
+  cifraTitulo: { fontSize: 12, lineHeight: 16, fontWeight: "700", color: tema.texto },
+  cifraValor: { fontSize: 24, lineHeight: 30, fontWeight: "700", color: tema.texto },
+  cifraDetalle: { fontSize: 11, lineHeight: 14, color: tema.texto },
   filtros: { gap: 8, paddingVertical: 2 },
   filtroTodos: { borderWidth: 1, borderColor: marca.lila, paddingVertical: 6 },
   filtroActivo: { backgroundColor: marca.moradoOscuro, borderColor: marca.moradoOscuro },
