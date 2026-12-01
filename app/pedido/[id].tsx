@@ -1,6 +1,6 @@
 import { useLocalSearchParams, router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import apiAuth, { esCosturera, mensajeDeError } from "../../src/api/auth";
 import { registrarMedidas } from "../../src/api/clientes";
@@ -25,6 +25,8 @@ import {
 import { estilos } from "../../src/theme/estilos";
 import { espacio, marca, radio, sombraTarjeta, tema, tipo } from "../../src/theme/marca";
 import { BotonMarca, CampoMarca, ChipMarca, EstadoPedido, EtiquetaSeccion, IconoCostura } from "../../src/components/Marca";
+import { FotosTrabajo, useFotosPedido } from "../../src/components/FotosTrabajo";
+import { PantallaConTeclado } from "../../src/components/PantallaConTeclado";
 import {
   cerrarSesion,
   inactividadExpirada,
@@ -54,6 +56,8 @@ export default function DetallePedido() {
   const [actualizandoEstado, setActualizandoEstado] = useState(false);
   const [nota, setNota] = useState("");
   const [guardandoNota, setGuardandoNota] = useState(false);
+  const [usuarioId, setUsuarioId] = useState<number | null>(null);
+  const fotosPedido = useFotosPedido(pedido?.codigo);
   const requiereConsumos =
     pedido?.estado === "PENDIENTE" &&
     !consumos.some((uso) => uso.vigente && !uso.confirmado);
@@ -81,6 +85,7 @@ export default function DetallePedido() {
           router.replace("/cambiar-contrasena");
           return;
         }
+        setUsuarioId(usuario.id);
         const [actual, listaCategorias] = await Promise.all([
           obtenerPedido(String(id)),
           listarCategorias(),
@@ -167,37 +172,57 @@ export default function DetallePedido() {
       );
       return;
     }
+    const codigo = pedido.codigo;
+    const avanzar = () => {
+      void (async () => {
+        setActualizandoEstado(true);
+        try {
+          await cambiarEstado(codigo);
+          const [actualizado, estados, usos] = await Promise.all([
+            obtenerPedido(codigo),
+            listarHistorial(codigo),
+            listarConsumos(codigo),
+          ]);
+          setPedido(actualizado);
+          setHistorial(estados);
+          setConsumos(usos);
+          setError(null);
+        } catch (e) {
+          setError(
+            `No se pudo actualizar el pedido. ${mensajeDeError(e)}`,
+          );
+        } finally {
+          setActualizandoEstado(false);
+        }
+      })();
+    };
+    // Al terminar, la costurera puede tomar la foto del trabajo (01/12/2026).
+    // La foto es opcional: si no la toma, el pedido igual pasa a «Terminado».
+    if (pedido.estado === "EN_PROCESO" && fotosPedido.fotos.length === 0) {
+      Alert.alert(
+        "Pasar a «Terminado»",
+        `Aún no agregaste fotos del trabajo de ${codigo}. ¿Quieres tomar una antes de terminar?`,
+        [
+          { text: "Cancelar", style: "cancel" },
+          { text: "Terminar sin foto", onPress: avanzar },
+          {
+            text: "Tomar foto",
+            onPress: () => {
+              void (async () => {
+                if (await fotosPedido.agregar("camara")) avanzar();
+              })();
+            },
+          },
+        ],
+      );
+      return;
+    }
     Alert.alert(
       "Avanzar pedido",
-      `¿Confirmas pasar ${pedido.codigo} a «${SIGUIENTE[pedido.estado] ?? "siguiente estado"}»?${pedido.estado === "PENDIENTE" ? " Se descontará la tela del inventario; si no alcanza, el cambio se rechaza completo." : ""}`,
+      `¿Confirmas pasar ${codigo} a «${SIGUIENTE[pedido.estado] ?? "siguiente estado"}»?${pedido.estado === "PENDIENTE" ? " Se descontará la tela del inventario; si no alcanza, el cambio se rechaza completo." : ""}`,
       [
         { text: "Cancelar", style: "cancel" },
-        {
-          text: "Confirmar",
-          onPress: () => {
-            void (async () => {
-              setActualizandoEstado(true);
-              try {
-                await cambiarEstado(pedido.codigo);
-                const [actualizado, estados, usos] = await Promise.all([
-                  obtenerPedido(pedido.codigo),
-                  listarHistorial(pedido.codigo),
-                  listarConsumos(pedido.codigo),
-                ]);
-                setPedido(actualizado);
-                setHistorial(estados);
-                setConsumos(usos);
-                setError(null);
-              } catch (e) {
-                setError(
-                  `No se pudo actualizar el pedido. ${mensajeDeError(e)}`,
-                );
-              } finally {
-                setActualizandoEstado(false);
-              }
-            })();
-          },
-        },
+        { text: "Confirmar", onPress: avanzar },
       ],
     );
   }
@@ -259,7 +284,7 @@ export default function DetallePedido() {
   }
 
   return (
-    <ScrollView contentContainerStyle={estilos.contenedor} keyboardShouldPersistTaps="handled">
+    <PantallaConTeclado contentContainerStyle={estilos.contenedor}>
       <Pressable accessibilityRole="button" onPress={() => router.back()} style={pantalla.volver}>
         <IconoCostura nombre="flecha" size={18} color={tema.titulo} /><Text style={pantalla.volverTexto}>Mis pedidos</Text>
       </Pressable>
@@ -295,6 +320,10 @@ export default function DetallePedido() {
               </View>
             ))}
           </View>
+
+          {pedido.estado !== "PENDIENTE" ? (
+            <FotosTrabajo estado={pedido.estado} usuarioId={usuarioId} datos={fotosPedido} />
+          ) : null}
 
           {pedido.estado !== "ENTREGADO" && pedido.estado !== "TERMINADO" ? (
             <>
@@ -356,7 +385,7 @@ export default function DetallePedido() {
           ) : null}
         </>
       ) : null}
-    </ScrollView>
+    </PantallaConTeclado>
   );
 }
 

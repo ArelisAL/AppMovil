@@ -1,17 +1,10 @@
 import { useEffect, useState } from "react";
-import {
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 
 import { BotonMarca, CampoMarca, ChipMarca, IconoCostura } from "../src/components/Marca";
+import { BotonVerContrasena } from "../src/components/BotonVerContrasena";
+import { PantallaConTeclado } from "../src/components/PantallaConTeclado";
 import apiAuth, { mensajeDeError, type PerfilMovil } from "../src/api/auth";
 import { cerrarSesion, guardarTokens, leerTokens, marcarUso } from "../src/auth/sesion";
 import type { NombreIcono } from "../src/components/Iconos";
@@ -66,8 +59,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={vistas.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView contentContainerStyle={[estilos.contenedor, vistas.scroll]} keyboardShouldPersistTaps="handled">
+    <PantallaConTeclado contentContainerStyle={[estilos.contenedor, vistas.scroll]} desplazarAlFinal>
         <View style={vistas.hero}>
           <View style={vistas.logoCaja}>
             <Image source={require("../assets/logo-fran-costuras.png")} style={vistas.logo} resizeMode="contain" accessible accessibilityLabel="Fran-Costuras — Diseña, Cose, Crea" />
@@ -122,9 +114,7 @@ export default function LoginScreen() {
           <CampoMarca etiqueta="Correo electrónico" icono="aguja" placeholder="Escribe tu correo" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" value={email} onChangeText={setEmail} accessibilityLabel="Correo electrónico" returnKeyType="next" />
 
           <CampoMarca etiqueta="Contraseña" icono="aguja" placeholder="Escribe tu contraseña" textContentType="password" secureTextEntry={!mostrarContrasena} value={contrasena} onChangeText={setContrasena} accessibilityLabel="Contraseña" returnKeyType="go" onSubmitEditing={() => void iniciarSesion()} accion={
-            <Pressable accessibilityRole="button" accessibilityLabel={mostrarContrasena ? "Ocultar contraseña" : "Mostrar contraseña"} onPress={() => setMostrarContrasena((visible) => !visible)} hitSlop={8} style={vistas.mostrar}>
-              <Text style={vistas.mostrarTexto}>{mostrarContrasena ? "Ocultar" : "Mostrar"}</Text>
-            </Pressable>
+            <BotonVerContrasena visible={mostrarContrasena} onPress={() => setMostrarContrasena((visible) => !visible)} />
           } />
 
           <BotonMarca onPress={() => void iniciarSesion()} cargando={cargando} accessibilityLabel="Iniciar sesión">{cargando ? "Iniciando…" : "Iniciar sesión"}</BotonMarca>
@@ -132,13 +122,11 @@ export default function LoginScreen() {
         </View>
         )}
         <Text style={vistas.pie}>Fran-Costuras  ·  Diseña · Cose · Crea</Text>
-      </ScrollView>
-    </KeyboardAvoidingView>
+    </PantallaConTeclado>
   );
 }
 
 const vistas = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: tema.fondo },
   scroll: { alignItems: "center" },
   hero: { width: "100%", maxWidth: 430, alignItems: "center", gap: 8 },
   logoCaja: { width: 210, height: 140, borderRadius: 24, backgroundColor: marca.blanco, alignItems: "center", justifyContent: "center", overflow: "hidden" },
@@ -146,7 +134,6 @@ const vistas = StyleSheet.create({
   centrado: { textAlign: "center" },
   formulario: { maxWidth: 430, gap: espacio.lista },
   saludo: { ...tipo.subtitulo, color: tema.titulo },
-  mostrar: { paddingVertical: 8, paddingLeft: 4 },
   mostrarTexto: { ...tipo.etiqueta, color: tema.titulo },
   privacidad: { flexDirection: "row", alignItems: "center", gap: 6 },
   perfiles: { gap: 8 },

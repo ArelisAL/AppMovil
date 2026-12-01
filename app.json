@@ -33,7 +33,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Fran-Costuras usa tus fotos para agregar la imagen de las telas del inventario.",
-          "cameraPermission": "Fran-Costuras usa la cámara para fotografiar las telas del inventario.",
+          "cameraPermission": "Fran-Costuras usa la cámara para fotografiar las telas del inventario y el trabajo de los pedidos.",
           "microphonePermission": false
         }
       ]
