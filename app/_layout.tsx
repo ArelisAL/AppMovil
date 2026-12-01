@@ -37,6 +37,10 @@ export default function RootLayout() {
       />
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="pedido/[id]" options={{ title: "Detalle del pedido" }} />
+      <Stack.Screen name="admin/index" options={{ headerShown: false, animation: "none" }} />
+      <Stack.Screen name="admin/inventario" options={{ headerShown: false, animation: "none" }} />
+      <Stack.Screen name="admin/pagos" options={{ headerShown: false, animation: "none" }} />
+      <Stack.Screen name="admin/pagos/[codigo]" options={{ headerShown: false }} />
     </Stack>
     </View>
   );

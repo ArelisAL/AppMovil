@@ -18,6 +18,12 @@ export interface Usuario {
 
 export const esCosturera = (usuario: Usuario): boolean => usuario.rol === "costurera";
 
+export const esAdministradora = (usuario: Usuario): boolean =>
+  usuario.rol === "administradora";
+
+/** Perfiles que pueden entrar a la app (sin recepción). */
+export type PerfilMovil = "administradora" | "costurera";
+
 /** Devuelve el mensaje en español del campo "detalle" que devuelve la API. */
 export function mensajeDeError(error: unknown): string {
   if (error instanceof Error && error.message.startsWith("Configura EXPO_PUBLIC_API_URL")) {

@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 
-import apiAuth, { esCosturera, mensajeDeError, type Usuario } from "../src/api/auth";
+import apiAuth, { esAdministradora, esCosturera, mensajeDeError, type Usuario } from "../src/api/auth";
 import { listarMisPedidos, type PedidoMovil } from "../src/api/pedidos";
 import { cerrarSesion, inactividadExpirada, leerTokens } from "../src/auth/sesion";
 import { estilos } from "../src/theme/estilos";
@@ -52,6 +52,7 @@ export default function PantallaPrincipal() {
         if (!tokens.acceso || !tokens.refresco) { router.replace("/login"); return; }
         try {
           const actual = await apiAuth.yo();
+          if (esAdministradora(actual)) { router.replace("/admin"); return; }
           if (!esCosturera(actual)) { await cerrarSesion(); return; }
           if (actual["debe_cambiar_contrase\u00f1a"]) { router.replace("/cambiar-contrasena"); return; }
           if (activa) { setUsuario(actual); await cargarPedidos(); }
