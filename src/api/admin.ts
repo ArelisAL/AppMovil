@@ -21,6 +21,8 @@ export interface PedidoTaller {
   costurera: number | null;
   costurera_nombre: string | null;
   total: string;
+  nota_interna?: string;
+  descripcion?: string;
 }
 
 export interface Tela {
@@ -32,6 +34,58 @@ export interface Tela {
   proveedor: string;
   stock_minimo: string;
   stock_bajo: boolean;
+  colores_disponibles: string[];
+  tiene_imagen: boolean;
+  imagen_actualizada_en: string | null;
+}
+
+export interface UsuarioTaller {
+  id: number;
+  nombre: string;
+  email: string;
+  rol: "administradora" | "recepcionista" | "costurera";
+  activo: boolean;
+  debe_cambiar_contraseña: boolean;
+}
+
+export interface ServicioCatalogo {
+  id: number;
+  codigo: string;
+  nombre: string;
+  categoria: string;
+  descripcion: string;
+  unidad: string;
+  tarifa_base: string | null;
+  requiere_valoracion: boolean;
+  configuracion_pendiente: boolean;
+  activo: boolean;
+}
+
+export interface UsoTelaPedido {
+  id: number;
+  tela_nombre: string;
+  tela_color: string;
+  metros_usados: string;
+  registrado_por_nombre: string | null;
+  confirmado: boolean;
+  vigente: boolean;
+}
+
+export interface NuevaTela {
+  nombre: string;
+  color: string;
+  metros_disponibles: string;
+  precio_metro: string;
+  proveedor: string;
+  stock_minimo: string;
+  colores_disponibles: string[];
+}
+
+/** Archivo elegido en el celular, listo para subirse con FormData. */
+export interface ArchivoImagen {
+  uri: string;
+  mimeType: string;
+  nombre: string;
 }
 
 export interface Pago {
@@ -103,5 +157,65 @@ export async function ajustarStockTela(id: number, metros: string): Promise<Tela
   const { data } = await api.patch<Tela>(`/telas/${id}/`, {
     metros_disponibles: metros,
   });
+  return data;
+}
+
+/** GET /usuarios/ — cuentas del taller (mismo listado que AdminWeb). */
+export async function listarUsuarios(page = 1): Promise<Pagina<UsuarioTaller>> {
+  const { data } = await api.get<Pagina<UsuarioTaller>>("/usuarios/", { params: { page } });
+  return data;
+}
+
+/** GET /servicios/ — catálogo de servicios y tarifas. */
+export async function listarServicios(page = 1): Promise<Pagina<ServicioCatalogo>> {
+  const { data } = await api.get<Pagina<ServicioCatalogo>>("/servicios/", { params: { page } });
+  return data;
+}
+
+/** GET /pedidos/{codigo}/consumos/ — telas capturadas para el pedido. */
+export async function listarConsumosPedido(codigo: string): Promise<UsoTelaPedido[]> {
+  const { data } = await api.get<Pagina<UsoTelaPedido>>(`/pedidos/${codigo}/consumos/`);
+  return data.results;
+}
+
+/** GET /telas/{id}/ — una tela. */
+export async function obtenerTela(id: number): Promise<Tela> {
+  const { data } = await api.get<Tela>(`/telas/${id}/`);
+  return data;
+}
+
+/** POST /telas/ — agrega una tela al inventario (igual que AdminWeb). */
+export async function crearTela(datos: NuevaTela): Promise<Tela> {
+  const { data } = await api.post<Tela>("/telas/", datos);
+  return data;
+}
+
+/** PATCH /telas/{id}/ — guarda los colores en que se consigue la tela. */
+export async function guardarColoresTela(id: number, colores: string[]): Promise<Tela> {
+  const { data } = await api.patch<Tela>(`/telas/${id}/`, { colores_disponibles: colores });
+  return data;
+}
+
+/** GET /telas/{id}/imagen/ — la foto llega como data URL (privada, solo administradora). */
+export async function obtenerImagenTela(id: number): Promise<string> {
+  const { data } = await api.get<{ imagen: string }>(`/telas/${id}/imagen/`);
+  return data.imagen;
+}
+
+/** PUT /telas/{id}/imagen/ — sube o reemplaza la foto (JPG, PNG o WebP, máx. 2 MB). */
+export async function subirImagenTela(id: number, archivo: ArchivoImagen): Promise<Tela> {
+  const formulario = new FormData();
+  // React Native acepta { uri, name, type } como archivo de FormData.
+  formulario.append("imagen", { uri: archivo.uri, name: archivo.nombre, type: archivo.mimeType } as unknown as Blob);
+  const { data } = await api.put<Tela>(`/telas/${id}/imagen/`, formulario, {
+    headers: { "Content-Type": "multipart/form-data" },
+    transformRequest: (cuerpo) => cuerpo,
+  });
+  return data;
+}
+
+/** DELETE /telas/{id}/imagen/ — quita la foto. */
+export async function quitarImagenTela(id: number): Promise<Tela> {
+  const { data } = await api.delete<Tela>(`/telas/${id}/imagen/`);
   return data;
 }

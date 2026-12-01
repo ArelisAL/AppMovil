@@ -1,16 +1,19 @@
+import { router } from "expo-router";
 import { useCallback, useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { mensajeDeError } from "../../src/api/auth";
-import { ajustarStockTela, listarTelas, listarTelasStockBajo, type Tela } from "../../src/api/admin";
+import { ajustarStockTela, crearTela, listarTelas, listarTelasStockBajo, type Tela } from "../../src/api/admin";
 import { useSesionAdmin } from "../../src/auth/useSesionAdmin";
 import { BotonMarca, CampoMarca, IconoCostura } from "../../src/components/Marca";
 import { PantallaAdmin } from "../../src/components/PantallaAdmin";
-import { metros } from "../../src/components/formato";
+import { dinero, metros } from "../../src/components/formato";
 import { estilos } from "../../src/theme/estilos";
 import { espacio, marca, radio, sombraTarjeta, tema, tipo } from "../../src/theme/marca";
 
-/** 11 · Inventario de telas y 14 · Ajustar stock (administradora). */
+const TELA_VACIA = { nombre: "", color: "", metros: "", precio: "", proveedor: "", minimo: "5", colores: "" };
+
+/** 11 · Inventario de telas, 14 · Ajustar stock y agregar tela (administradora). */
 export default function InventarioAdmin() {
   const [telas, setTelas] = useState<Tela[]>([]);
   const [bajas, setBajas] = useState<Tela[]>([]);
@@ -24,6 +27,35 @@ export default function InventarioAdmin() {
   const [guardando, setGuardando] = useState(false);
   const [errorAjuste, setErrorAjuste] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
+  const [creando, setCreando] = useState(false);
+  const [nueva, setNueva] = useState(TELA_VACIA);
+  const [errorNueva, setErrorNueva] = useState<string | null>(null);
+
+  const cambiarNueva = (campo: keyof typeof TELA_VACIA) => (valor: string) => setNueva((a) => ({ ...a, [campo]: valor }));
+
+  const guardarNueva = async () => {
+    setGuardando(true);
+    setErrorNueva(null);
+    try {
+      const tela = await crearTela({
+        nombre: nueva.nombre,
+        color: nueva.color,
+        metros_disponibles: nueva.metros.trim().replace(",", "."),
+        precio_metro: nueva.precio.trim().replace(",", "."),
+        proveedor: nueva.proveedor,
+        stock_minimo: nueva.minimo.trim().replace(",", "."),
+        colores_disponibles: nueva.colores.split(",").map((c) => c.trim()).filter(Boolean),
+      });
+      setCreando(false);
+      setNueva(TELA_VACIA);
+      setExito(`${tela.nombre} agregada al inventario. Agrégale la foto desde su ficha.`);
+      await cargar();
+    } catch (e) {
+      setErrorNueva(mensajeDeError(e));
+    } finally {
+      setGuardando(false);
+    }
+  };
 
   const cargar = useCallback(async () => {
     try {
@@ -82,6 +114,8 @@ export default function InventarioAdmin() {
         </View>
       ) : null}
 
+      <BotonMarca secundario onPress={() => { setCreando(true); setErrorNueva(null); setExito(null); }} accessibilityLabel="Agregar tela">Agregar tela</BotonMarca>
+
       {cargando ? <Text style={estilos.texto}>Cargando telas…</Text> : null}
       {!cargando && !aviso && telas.length === 0 ? <Text style={estilos.texto}>Aún no hay telas registradas.</Text> : null}
 
@@ -91,7 +125,12 @@ export default function InventarioAdmin() {
             <View key={t.id} style={[vistas.fila, i === telas.length - 1 && vistas.filaUltima]}>
               <View style={vistas.filaTexto}>
                 <Text style={vistas.tela}>{t.nombre}</Text>
-                <Text style={estilos.nota}>{t.color}{t.proveedor ? ` · ${t.proveedor}` : ""} · mínimo {metros(t.stock_minimo)}</Text>
+                <Text style={estilos.nota}>{t.color}{t.proveedor ? ` · ${t.proveedor}` : ""} · mínimo {metros(t.stock_minimo)} · {dinero(t.precio_metro)}/m</Text>
+                {t.colores_disponibles?.length ? <Text style={estilos.nota}>Colores: {t.colores_disponibles.join(", ")}</Text> : null}
+                <Pressable accessibilityRole="button" accessibilityLabel={`Foto y colores de ${t.nombre}`} onPress={() => router.push({ pathname: "/admin/tela/[id]", params: { id: String(t.id) } })} hitSlop={6} style={vistas.ficha}>
+                  <IconoCostura nombre="editar" size={14} />
+                  <Text style={vistas.ajustarTexto}>{t.tiene_imagen ? "Ver foto y colores" : "Agregar foto y colores"}</Text>
+                </Pressable>
               </View>
               <View style={vistas.filaDerecha}>
                 <Text style={[vistas.metros, t.stock_bajo && vistas.metrosBajos]}>{metros(t.metros_disponibles)}</Text>
@@ -118,6 +157,28 @@ export default function InventarioAdmin() {
           </Pressable>
         </View>
       ) : null}
+
+      <Modal visible={creando} transparent animationType="slide" onRequestClose={() => { if (!guardando) setCreando(false); }}>
+        <KeyboardAvoidingView style={vistas.capa} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+          <Pressable style={vistas.capaToque} accessibilityLabel="Cerrar" onPress={() => { if (!guardando) setCreando(false); }} />
+          <ScrollView style={vistas.hojaScroll} contentContainerStyle={vistas.hoja} keyboardShouldPersistTaps="handled">
+            <View style={vistas.asa} />
+            <Text style={vistas.hojaTitulo}>Agregar tela</Text>
+            <CampoMarca etiqueta="Nombre" maxLength={120} value={nueva.nombre} onChangeText={cambiarNueva("nombre")} accessibilityLabel="Nombre de la tela" />
+            <CampoMarca etiqueta="Color principal" maxLength={80} value={nueva.color} onChangeText={cambiarNueva("color")} accessibilityLabel="Color principal" />
+            <CampoMarca etiqueta="Metros disponibles" keyboardType="decimal-pad" value={nueva.metros} onChangeText={cambiarNueva("metros")} accessibilityLabel="Metros de la tela nueva" />
+            <CampoMarca etiqueta="Precio por metro" keyboardType="decimal-pad" value={nueva.precio} onChangeText={cambiarNueva("precio")} accessibilityLabel="Precio por metro" />
+            <CampoMarca etiqueta="Proveedor" maxLength={150} value={nueva.proveedor} onChangeText={cambiarNueva("proveedor")} accessibilityLabel="Proveedor" />
+            <CampoMarca etiqueta="Stock mínimo (m)" keyboardType="decimal-pad" value={nueva.minimo} onChangeText={cambiarNueva("minimo")} accessibilityLabel="Stock mínimo" />
+            <CampoMarca etiqueta="Colores disponibles (opcional)" placeholder="Rojo, Azul marino, Beige" value={nueva.colores} onChangeText={cambiarNueva("colores")} accessibilityLabel="Colores disponibles" ayuda="Sepáralos con comas. La foto se agrega desde la ficha de la tela." />
+            {errorNueva ? <Text accessibilityRole="alert" style={estilos.error}>{errorNueva}</Text> : null}
+            <BotonMarca onPress={() => void guardarNueva()} cargando={guardando} accessibilityLabel="Guardar tela">Guardar tela</BotonMarca>
+            <Pressable accessibilityRole="button" accessibilityLabel="Cancelar alta de tela" onPress={() => setCreando(false)} style={vistas.cancelar}>
+              <Text style={vistas.enlace}>Cancelar</Text>
+            </Pressable>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </Modal>
 
       <Modal visible={ajustando !== null} transparent animationType="slide" onRequestClose={cerrar}>
         <KeyboardAvoidingView style={vistas.capa} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -158,6 +219,8 @@ const vistas = StyleSheet.create({
   metrosBajos: { color: tema.error },
   textoBlanco: { color: marca.blanco },
   ajustar: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: radio.pastilla, borderWidth: 1, borderColor: marca.lila, backgroundColor: marca.blanco },
+  ficha: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4, paddingVertical: 4, paddingHorizontal: 10, borderRadius: radio.pastilla, backgroundColor: marca.blancoLavanda },
+  hojaScroll: { flexGrow: 0, maxHeight: "88%", borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: marca.blanco },
   ajustarTexto: { fontSize: 12, lineHeight: 16, fontWeight: "700", color: tema.titulo },
   paginacion: { minHeight: 32, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   enlace: { ...tipo.etiqueta, color: tema.titulo },

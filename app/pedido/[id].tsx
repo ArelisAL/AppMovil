@@ -14,6 +14,7 @@ import {
 } from "../../src/api/catalogo";
 import {
   cambiarEstado,
+  guardarNotaInterna,
   listarConsumos,
   listarHistorial,
   obtenerPedido,
@@ -32,6 +33,9 @@ import {
 
 type Campo = TipoMedida & { opcional?: boolean };
 
+// Rótulos del siguiente estado (mismo texto que el botón de la web de la costurera).
+const SIGUIENTE: Record<string, string> = { PENDIENTE: "En proceso", EN_PROCESO: "Terminado" };
+
 export default function DetallePedido() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [pedido, setPedido] = useState<PedidoMovil | null>(null);
@@ -48,6 +52,8 @@ export default function DetallePedido() {
   const [cargando, setCargando] = useState(true);
   const [guardandoMedidas, setGuardandoMedidas] = useState(false);
   const [actualizandoEstado, setActualizandoEstado] = useState(false);
+  const [nota, setNota] = useState("");
+  const [guardandoNota, setGuardandoNota] = useState(false);
   const requiereConsumos =
     pedido?.estado === "PENDIENTE" &&
     !consumos.some((uso) => uso.vigente && !uso.confirmado);
@@ -84,6 +90,7 @@ export default function DetallePedido() {
           listarConsumos(actual.codigo),
         ]);
         setPedido(actual);
+        setNota(actual.nota_interna ?? "");
         setHistorial(estados);
         setConsumos(usos);
         setCategorias(listaCategorias);
@@ -162,7 +169,7 @@ export default function DetallePedido() {
     }
     Alert.alert(
       "Avanzar pedido",
-      `Confirmas pasar ${pedido.codigo} al siguiente estado?`,
+      `¿Confirmas pasar ${pedido.codigo} a «${SIGUIENTE[pedido.estado] ?? "siguiente estado"}»?${pedido.estado === "PENDIENTE" ? " Se descontará la tela del inventario; si no alcanza, el cambio se rechaza completo." : ""}`,
       [
         { text: "Cancelar", style: "cancel" },
         {
@@ -193,6 +200,23 @@ export default function DetallePedido() {
         },
       ],
     );
+  }
+
+  async function guardarNota() {
+    if (!pedido) return;
+    setGuardandoNota(true);
+    setError(null);
+    setMensaje(null);
+    try {
+      const actualizado = await guardarNotaInterna(pedido.codigo, nota);
+      setPedido((actual) => (actual ? { ...actual, nota_interna: actualizado.nota_interna } : actual));
+      setNota(actualizado.nota_interna);
+      setMensaje("Nota interna guardada.");
+    } catch (e) {
+      setError(`No se pudo guardar la nota. ${mensajeDeError(e)}`);
+    } finally {
+      setGuardandoNota(false);
+    }
   }
 
   async function guardarToma() {
@@ -252,6 +276,7 @@ export default function DetallePedido() {
             </View>
             <Text style={estilos.titulo}>{pedido.prenda_nombre}</Text>
             <View style={pantalla.dato}><IconoCostura nombre="persona" size={16} color={tema.titulo} /><Text style={pantalla.datoTexto}>{pedido.cliente_nombre}</Text></View>
+            <View style={pantalla.dato}><IconoCostura nombre="prenda" size={16} color={tema.titulo} /><Text style={pantalla.datoTexto}>{pedido.categoria_nombre ?? pedido.categoria_codigo}</Text></View>
             <View style={pantalla.dato}><IconoCostura nombre="calendario" size={16} color={tema.titulo} /><Text style={pantalla.datoTexto}>Entrega {pedido.fecha_entrega}</Text></View>
           </View>
 
@@ -273,7 +298,7 @@ export default function DetallePedido() {
 
           {pedido.estado !== "ENTREGADO" && pedido.estado !== "TERMINADO" ? (
             <>
-              <BotonMarca onPress={confirmarAvance} cargando={actualizandoEstado} disabled={requiereConsumos} accessibilityLabel="Confirmar siguiente estado">Confirmar siguiente estado</BotonMarca>
+              <BotonMarca onPress={confirmarAvance} cargando={actualizandoEstado} disabled={requiereConsumos} accessibilityLabel={`Pasar a ${SIGUIENTE[pedido.estado] ?? "siguiente estado"}`}>{`Pasar a «${SIGUIENTE[pedido.estado] ?? "siguiente estado"}»`}</BotonMarca>
               {requiereConsumos ? <Text style={estilos.nota}>Recepción debe registrar los consumos antes de iniciar el pedido.</Text> : null}
             </>
           ) : null}
@@ -286,14 +311,27 @@ export default function DetallePedido() {
             </> : <Text style={estilos.texto}>No hay medidas registradas para esta prenda.</Text>}
           </View>
 
-          {pedido.nota_interna ? <View style={[estilos.tarjetaBlanca, pantalla.tarjeta]}><EtiquetaSeccion icono="aguja">Nota interna</EtiquetaSeccion><Text style={estilos.texto}>{pedido.nota_interna}</Text></View> : null}
+          <View style={[estilos.tarjetaBlanca, pantalla.tarjeta]}>
+            <EtiquetaSeccion icono="editar">Nota interna</EtiquetaSeccion>
+            <Text style={estilos.nota}>Visible para el personal del taller.</Text>
+            <CampoMarca
+              accessibilityLabel="Nota interna"
+              multiline
+              maxLength={5000}
+              value={nota}
+              onChangeText={setNota}
+              placeholder="Escribe una nota para el taller"
+              style={pantalla.notaCampo}
+            />
+            <BotonMarca secundario onPress={() => void guardarNota()} cargando={guardandoNota} disabled={nota === (pedido.nota_interna ?? "")} accessibilityLabel="Guardar nota">Guardar nota</BotonMarca>
+          </View>
 
           <View style={[estilos.tarjetaBlanca, pantalla.tarjeta]}>
             <EtiquetaSeccion icono="calendario">Historial del pedido</EtiquetaSeccion>
             {historial.length === 0 ? <Text style={estilos.texto}>Aún no hay cambios de estado.</Text> : historial.map((cambio, indice) => (
               <View key={cambio.id} style={pantalla.historialFila}>
                 <View style={[pantalla.puntoHistorial, indice === 0 && pantalla.puntoActual]} />
-                <View style={pantalla.historialTexto}><Text style={pantalla.registroTitulo}>{cambio.estado_anterior.replace(/_/g, " ")} → {cambio.estado_nuevo.replace(/_/g, " ")}</Text><Text style={estilos.nota}>{new Date(cambio.fecha_hora).toLocaleString("es-EC")}</Text></View>
+                <View style={pantalla.historialTexto}><Text style={pantalla.registroTitulo}>{cambio.estado_anterior.replace(/_/g, " ")} → {cambio.estado_nuevo.replace(/_/g, " ")}</Text><Text style={estilos.nota}>{new Date(cambio.fecha_hora).toLocaleString("es-EC")} · {cambio.usuario_nombre}</Text></View>
               </View>
             ))}
           </View>
@@ -348,5 +386,6 @@ const pantalla = StyleSheet.create({
   opcion: { backgroundColor: marca.blanco, borderWidth: 1, borderColor: marca.lila, paddingVertical: 6 },
   categoriaActiva: { backgroundColor: marca.lila },
   prendaActiva: { backgroundColor: marca.rosaPastel, borderColor: marca.rosaPastel },
+  notaCampo: { minHeight: 90, textAlignVertical: "top" },
   formularioMedidas: { gap: espacio.bloque, ...sombraTarjeta },
 });

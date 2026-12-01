@@ -8,10 +8,15 @@ import { espacio, marca, radio, sombraTarjeta, tema, tipo } from "../theme/marca
 import { IconoCostura } from "./Marca";
 import type { NombreIcono } from "./Iconos";
 
-export type SeccionAdmin = "pedidos" | "inventario" | "pagos";
+export type SeccionAdmin = "resumen" | "pedidos" | "inventario" | "pagos";
 
-const SECCIONES: { clave: SeccionAdmin; nombre: string; icono: NombreIcono; ruta: "/admin" | "/admin/inventario" | "/admin/pagos" }[] = [
-  { clave: "pedidos", nombre: "Pedidos", icono: "prenda", ruta: "/admin" },
+type RutaAdmin = "/admin" | "/admin/pedidos" | "/admin/inventario" | "/admin/pagos";
+
+// Mismas secciones que la barra lateral de AdminWeb; Usuarios y Servicios se
+// abren desde «Resumen» (accesos directos), como en el panel web.
+const SECCIONES: { clave: SeccionAdmin; nombre: string; icono: NombreIcono; ruta: RutaAdmin }[] = [
+  { clave: "resumen", nombre: "Resumen", icono: "resumen", ruta: "/admin" },
+  { clave: "pedidos", nombre: "Pedidos", icono: "prenda", ruta: "/admin/pedidos" },
   { clave: "inventario", nombre: "Inventario", icono: "inventario", ruta: "/admin/inventario" },
   { clave: "pagos", nombre: "Pagos", icono: "pagos", ruta: "/admin/pagos" },
 ];
@@ -100,7 +105,7 @@ const vistas = StyleSheet.create({
   navZona: { paddingHorizontal: espacio.pantallaX, paddingTop: 8, paddingBottom: espacio.pantallaY, backgroundColor: tema.fondo },
   nav: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: 4, padding: 8, borderRadius: radio.tarjeta, borderWidth: 1, borderColor: marca.lila, backgroundColor: marca.blanco, ...sombraTarjeta },
   pestana: { flex: 1, alignItems: "center", gap: 2, minHeight: 48, justifyContent: "center" },
-  indicador: { width: 56, height: 28, borderRadius: radio.pastilla, alignItems: "center", justifyContent: "center" },
+  indicador: { width: 52, height: 28, borderRadius: radio.pastilla, alignItems: "center", justifyContent: "center" },
   indicadorActivo: { backgroundColor: marca.lila },
   pestanaTexto: { fontSize: 12, lineHeight: 16, fontWeight: "700", color: tema.texto },
   pestanaTextoActivo: { color: tema.titulo },

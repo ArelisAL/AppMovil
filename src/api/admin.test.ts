@@ -6,10 +6,12 @@ import {
   listarPedidosTaller,
   listarTelas,
   listarTelasStockBajo,
+  guardarColoresTela,
+  subirImagenTela,
 } from "./admin";
 
 jest.mock("./client", () => ({
-  api: { get: jest.fn(), patch: jest.fn() },
+  api: { get: jest.fn(), patch: jest.fn(), put: jest.fn() },
 }));
 
 const get = jest.mocked(api.get);
@@ -52,5 +54,18 @@ describe("API de la administradora (mismos endpoints que AdminWeb)", () => {
     patch.mockResolvedValueOnce({ data: { id: 4, metros_disponibles: "25.00" } });
     await ajustarStockTela(4, "25.0");
     expect(patch).toHaveBeenCalledWith("/telas/4/", { metros_disponibles: "25.0" });
+  });
+
+  it("sube la foto con FormData y guarda los colores con PATCH", async () => {
+    const put = jest.mocked(api.put);
+    put.mockResolvedValue({ data: { id: 2 } });
+    patch.mockResolvedValue({ data: { id: 2 } });
+    await subirImagenTela(2, { uri: "file:///foto.jpg", mimeType: "image/jpeg", nombre: "foto.jpg" });
+    const [ruta, cuerpo, config] = put.mock.calls[0];
+    expect(ruta).toBe("/telas/2/imagen/");
+    expect(cuerpo).toBeInstanceOf(FormData);
+    expect(config?.headers).toEqual({ "Content-Type": "multipart/form-data" });
+    await guardarColoresTela(2, ["Rojo"]);
+    expect(patch).toHaveBeenLastCalledWith("/telas/2/", { colores_disponibles: ["Rojo"] });
   });
 });
