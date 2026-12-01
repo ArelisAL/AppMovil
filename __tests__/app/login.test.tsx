@@ -1,0 +1,172 @@
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
+import { router } from "expo-router";
+
+import apiAuth from "../../src/api/auth";
+import { guardarTokens, leerTokens, marcarUso } from "../../src/auth/sesion";
+import LoginScreen from "../../app/login";
+
+jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
+
+jest.mock("../../src/api/auth", () => ({
+  __esModule: true,
+  ...jest.requireActual("../../src/api/auth"),
+  default: {
+    ...jest.requireActual("../../src/api/auth").default,
+    login: jest.fn(),
+    refresh: jest.fn(),
+    yo: jest.fn(),
+    logout: jest.fn(),
+    cambiarContrasena: jest.fn(),
+  },
+}));
+
+jest.mock("../../src/auth/sesion", () => ({
+  guardarTokens: jest.fn(),
+  leerTokens: jest.fn(async () => ({ acceso: null, refresco: null })),
+  marcarUso: jest.fn(),
+  cerrarSesion: jest.fn(),
+  cerradoPorInactividad: jest.fn(() => false),
+}));
+
+const api = jest.mocked(apiAuth);
+const guardar = jest.mocked(guardarTokens);
+const leer = jest.mocked(leerTokens);
+const marcar = jest.mocked(marcarUso);
+const replace = jest.mocked(router.replace);
+
+describe("LoginScreen (Pantalla inicial de sesión, 2.2/2.3)", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    leer.mockResolvedValue({ acceso: null, refresco: null });
+  });
+
+  it("llama a la API con email y contraseña al ingresar y guarda los tokens", async () => {
+    api.login.mockResolvedValue({
+      access: "token-acceso",
+      refresh: "token-refresco",
+    });
+    api.yo.mockResolvedValue({
+      id: 1,
+      nombre: "María López",
+      email: "costurera@ejemplo.com",
+      rol: "costurera",
+      activo: true,
+      debe_cambiar_contraseña: false,
+    });
+    await render(<LoginScreen />);
+    await fireEvent.press(screen.getByRole("radio", { name: "Costura · Mis pedidos asignados" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Continuar como Costura" }));
+
+    await fireEvent.changeText(
+      screen.getByPlaceholderText("Escribe tu correo"),
+      "costurera@ejemplo.com",
+    );
+    await fireEvent.changeText(
+      screen.getByPlaceholderText("Escribe tu contraseña"),
+      "contrasena123",
+    );
+    await fireEvent.press(screen.getByRole("button", { name: "Iniciar sesión" }));
+
+    await waitFor(() =>
+      expect(api.login).toHaveBeenCalledWith(
+        "costurera@ejemplo.com",
+        "contrasena123",
+      ),
+    );
+    await waitFor(() =>
+      expect(guardar).toHaveBeenCalledWith("token-acceso", "token-refresco"),
+    );
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    expect(marcar).toHaveBeenCalled();
+  });
+
+  it("muestra el mensaje de error devuelto por la API", async () => {
+    api.login.mockRejectedValue({
+      response: { data: { detalle: "Credenciales inválidas" } },
+    });
+    await render(<LoginScreen />);
+    await fireEvent.press(screen.getByRole("button", { name: "Continuar como Administración" }));
+
+    await fireEvent.press(screen.getByRole("button", { name: "Iniciar sesión" }));
+
+    expect(await screen.findByText("Credenciales inválidas")).toBeTruthy();
+  });
+
+  it("solo ofrece Administración y Costura (sin Recepción)", async () => {
+    await render(<LoginScreen />);
+    expect(screen.getByRole("radio", { name: "Administración · Gestión del taller" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Costura · Mis pedidos asignados" })).toBeTruthy();
+    expect(screen.queryByText(/Recepción/)).toBeNull();
+  });
+
+  it("lleva a la administradora a su panel cuando el perfil coincide", async () => {
+    api.login.mockResolvedValue({ access: "a", refresh: "r" });
+    api.yo.mockResolvedValue({
+      id: 2,
+      nombre: "Francisca R.",
+      email: "admin@ejemplo.com",
+      rol: "administradora",
+      activo: true,
+      debe_cambiar_contraseña: false,
+    });
+    await render(<LoginScreen />);
+    await fireEvent.press(screen.getByRole("button", { name: "Continuar como Administración" }));
+    expect(screen.getByText("Acceso de administradora")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Iniciar sesión" }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/admin"));
+  });
+
+  it("rechaza el ingreso si el perfil elegido no coincide con la cuenta", async () => {
+    api.login.mockResolvedValue({ access: "a", refresh: "r" });
+    api.yo.mockResolvedValue({
+      id: 1,
+      nombre: "María López",
+      email: "costurera@ejemplo.com",
+      rol: "costurera",
+      activo: true,
+      debe_cambiar_contraseña: false,
+    });
+    await render(<LoginScreen />);
+    await fireEvent.press(screen.getByRole("button", { name: "Continuar como Administración" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Iniciar sesión" }));
+    expect(
+      await screen.findByText(
+        "El perfil elegido no coincide con tu cuenta. Selecciona tu perfil e inténtalo de nuevo.",
+      ),
+    ).toBeTruthy();
+    expect(replace).not.toHaveBeenCalledWith("/admin");
+  });
+
+  it("muestra y oculta la contraseña con el botón de ojo", async () => {
+    await render(<LoginScreen />);
+    await fireEvent.press(screen.getByRole("button", { name: "Continuar como Administración" }));
+    const campo = screen.getByLabelText("Contraseña");
+    expect(campo.props.secureTextEntry).toBe(true);
+    await fireEvent.press(screen.getByRole("button", { name: "Mostrar contraseña" }));
+    expect(screen.getByLabelText("Contraseña").props.secureTextEntry).toBe(false);
+    await fireEvent.press(screen.getByRole("button", { name: "Ocultar contraseña" }));
+    expect(screen.getByLabelText("Contraseña").props.secureTextEntry).toBe(true);
+  });
+
+  it("permite volver a elegir el perfil con «Cambiar»", async () => {
+    await render(<LoginScreen />);
+    await fireEvent.press(screen.getByRole("button", { name: "Continuar como Administración" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Cambiar perfil" }));
+    expect(screen.getByText("¿Cómo ingresas?")).toBeTruthy();
+  });
+
+  it("redirige a principal si ya hay sesión activa", async () => {
+    leer.mockResolvedValue({
+      acceso: "ya-tiene-token",
+      refresco: "ya-tiene-refresco",
+    });
+    await render(<LoginScreen />);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    expect(api.login).not.toHaveBeenCalled();
+  });
+});

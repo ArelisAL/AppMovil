@@ -6,16 +6,16 @@ import {
 } from "@testing-library/react-native";
 import { router } from "expo-router";
 
-import apiAuth from "../src/api/auth";
-import CambiarContrasenaScreen from "./cambiar-contrasena";
+import apiAuth from "../../src/api/auth";
+import CambiarContrasenaScreen from "../../app/cambiar-contrasena";
 
 jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
 
-jest.mock("../src/api/auth", () => ({
+jest.mock("../../src/api/auth", () => ({
   __esModule: true,
-  ...jest.requireActual("../src/api/auth"),
+  ...jest.requireActual("../../src/api/auth"),
   default: {
-    ...jest.requireActual("../src/api/auth").default,
+    ...jest.requireActual("../../src/api/auth").default,
     login: jest.fn(),
     refresh: jest.fn(),
     yo: jest.fn(),
