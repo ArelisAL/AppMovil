@@ -90,7 +90,7 @@ export default function PedidosAdmin() {
           </View>
           <View style={vistas.fila}>
             <IconoCostura nombre="persona" size={16} />
-            <Text style={vistas.detalle}>Cliente · {p.cliente_nombre}</Text>
+            <Text style={vistas.detalle}>Cliente · {p.cliente_nombre}{p.cliente_genero ? ` (${p.cliente_genero})` : ''}</Text>
           </View>
           <View style={vistas.fila}>
             <IconoCostura nombre="calendario" size={16} />

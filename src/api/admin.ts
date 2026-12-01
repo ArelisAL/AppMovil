@@ -15,6 +15,7 @@ export interface PedidoTaller {
   id: number;
   codigo: string;
   cliente_nombre: string;
+  cliente_genero?: string | null;
   prenda_nombre: string;
   fecha_entrega: string;
   estado: string;
