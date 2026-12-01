@@ -142,6 +142,17 @@ describe("LoginScreen (Pantalla inicial de sesión, 2.2/2.3)", () => {
     expect(replace).not.toHaveBeenCalledWith("/admin");
   });
 
+  it("muestra y oculta la contraseña con el botón de ojo", async () => {
+    await render(<LoginScreen />);
+    await fireEvent.press(screen.getByRole("button", { name: "Continuar como Administración" }));
+    const campo = screen.getByLabelText("Contraseña");
+    expect(campo.props.secureTextEntry).toBe(true);
+    await fireEvent.press(screen.getByRole("button", { name: "Mostrar contraseña" }));
+    expect(screen.getByLabelText("Contraseña").props.secureTextEntry).toBe(false);
+    await fireEvent.press(screen.getByRole("button", { name: "Ocultar contraseña" }));
+    expect(screen.getByLabelText("Contraseña").props.secureTextEntry).toBe(true);
+  });
+
   it("permite volver a elegir el perfil con «Cambiar»", async () => {
     await render(<LoginScreen />);
     await fireEvent.press(screen.getByRole("button", { name: "Continuar como Administración" }));

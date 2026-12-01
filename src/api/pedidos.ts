@@ -94,6 +94,48 @@ export async function resumenMisPedidos(): Promise<{
 }
 
 /** PATCH /pedidos/{codigo}/notas/ — la costurera también escribe la nota interna, igual que en la web. */
+/** Foto del trabajo que toma la costurera (01/12/2026). La imagen se pide aparte. */
+export interface FotoPedidoMovil {
+  id: number;
+  estado_pedido: string;
+  nota: string;
+  subida_por: number;
+  subida_por_nombre: string;
+  creada_en: string;
+}
+
+export async function listarFotos(codigo: string): Promise<FotoPedidoMovil[]> {
+  const { data } = await api.get<FotoPedidoMovil[]>(`/pedidos/${codigo}/fotos/`);
+  return data;
+}
+
+/** La foto llega como data URL: no hay enlaces públicos a las fotos. */
+export async function obtenerFoto(codigo: string, id: number): Promise<string> {
+  const { data } = await api.get<{ imagen: string }>(`/pedidos/${codigo}/fotos/${id}/`);
+  return data.imagen;
+}
+
+/** POST multipart: solo la costurera asignada, con el pedido En proceso o Terminado. */
+export async function subirFoto(
+  codigo: string,
+  archivo: { uri: string; mimeType: string; nombre: string },
+  nota = "",
+): Promise<FotoPedidoMovil> {
+  const formulario = new FormData();
+  // React Native acepta { uri, name, type } como archivo de FormData.
+  formulario.append("imagen", { uri: archivo.uri, name: archivo.nombre, type: archivo.mimeType } as unknown as Blob);
+  if (nota) formulario.append("nota", nota);
+  const { data } = await api.post<FotoPedidoMovil>(`/pedidos/${codigo}/fotos/`, formulario, {
+    headers: { "Content-Type": "multipart/form-data" },
+    transformRequest: (cuerpo) => cuerpo,
+  });
+  return data;
+}
+
+export async function quitarFoto(codigo: string, id: number): Promise<void> {
+  await api.delete(`/pedidos/${codigo}/fotos/${id}/`);
+}
+
 export async function guardarNotaInterna(codigo: string, nota_interna: string): Promise<PedidoMovil> {
   const { data } = await api.patch<PedidoMovil>(`/pedidos/${codigo}/notas/`, { nota_interna });
   return data;
