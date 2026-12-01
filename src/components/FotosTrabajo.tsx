@@ -95,13 +95,16 @@ export function FotosTrabajo({
   estado,
   usuarioId,
   datos,
+  soloLectura = false,
 }: {
   estado: string;
   usuarioId: number | null;
   datos: ReturnType<typeof useFotosPedido>;
+  /** Recepción y administración solo consultan: las fotos las toma la costurera. */
+  soloLectura?: boolean;
 }) {
   const { fotos, imagenes, subiendo, error, agregar, quitar } = datos;
-  const puedeAgregar = (estado === "EN_PROCESO" || estado === "TERMINADO") && fotos.length < MAX_FOTOS;
+  const puedeAgregar = !soloLectura && (estado === "EN_PROCESO" || estado === "TERMINADO") && fotos.length < MAX_FOTOS;
 
   function confirmarQuitar(foto: FotoPedidoMovil) {
     Alert.alert("Quitar foto", "¿Quitas esta foto del pedido?", [
@@ -114,7 +117,9 @@ export function FotosTrabajo({
     <View style={[estilos.tarjetaBlanca, vistas.tarjeta]}>
       <EtiquetaSeccion icono="camara">Fotos del trabajo</EtiquetaSeccion>
       <Text style={estilos.nota}>
-        {estado === "PENDIENTE"
+        {soloLectura
+          ? "Las fotos las toma la costurera asignada mientras trabaja el pedido."
+          : estado === "PENDIENTE"
           ? "Podrás tomar fotos cuando el pedido esté «En proceso»."
           : `Toma fotos del trabajo terminado para que el taller vea cómo quedó. Máximo ${MAX_FOTOS}.`}
       </Text>
@@ -129,7 +134,7 @@ export function FotosTrabajo({
                 <View style={[vistas.imagen, vistas.vacia]}><Text style={estilos.nota}>Cargando…</Text></View>
               )}
               <Text style={estilos.nota}>{ETIQUETA_ESTADO[foto.estado_pedido] ?? foto.estado_pedido} · {new Date(foto.creada_en).toLocaleDateString("es-EC")}</Text>
-              {foto.subida_por === usuarioId && estado !== "ENTREGADO" ? (
+              {!soloLectura && foto.subida_por === usuarioId && estado !== "ENTREGADO" ? (
                 <Pressable accessibilityRole="button" accessibilityLabel="Quitar foto" onPress={() => confirmarQuitar(foto)} hitSlop={8}>
                   <Text style={vistas.quitar}>Quitar</Text>
                 </Pressable>

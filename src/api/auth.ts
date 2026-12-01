@@ -21,8 +21,18 @@ export const esCosturera = (usuario: Usuario): boolean => usuario.rol === "costu
 export const esAdministradora = (usuario: Usuario): boolean =>
   usuario.rol === "administradora";
 
-/** Perfiles que pueden entrar a la app (sin recepción). */
-export type PerfilMovil = "administradora" | "costurera";
+export const esRecepcionista = (usuario: Usuario): boolean => usuario.rol === "recepcionista";
+
+/** Perfiles que pueden entrar a la app (01/12/2026: se suma recepción). */
+export type PerfilMovil = "administradora" | "recepcionista" | "costurera";
+
+/** Pantalla de inicio de cada perfil; null si el rol no entra a la app. */
+export function inicioDelRol(rol: string): "/admin" | "/recepcion" | "/" | null {
+  if (rol === "administradora") return "/admin";
+  if (rol === "recepcionista") return "/recepcion";
+  if (rol === "costurera") return "/";
+  return null;
+}
 
 /** Devuelve el mensaje en español del campo "detalle" que devuelve la API. */
 export function mensajeDeError(error: unknown): string {

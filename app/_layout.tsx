@@ -45,6 +45,13 @@ export default function RootLayout() {
       <Stack.Screen name="admin/tela/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="admin/pagos" options={{ headerShown: false, animation: "none" }} />
       <Stack.Screen name="admin/pagos/[codigo]" options={{ headerShown: false }} />
+      <Stack.Screen name="recepcion/index" options={{ headerShown: false, animation: "none" }} />
+      <Stack.Screen name="recepcion/clientes" options={{ headerShown: false, animation: "none" }} />
+      <Stack.Screen name="recepcion/cliente/[id]" options={{ headerShown: false }} />
+      <Stack.Screen name="recepcion/pedidos" options={{ headerShown: false, animation: "none" }} />
+      <Stack.Screen name="recepcion/pedido-nuevo" options={{ headerShown: false }} />
+      <Stack.Screen name="recepcion/pedido/[codigo]" options={{ headerShown: false }} />
+      <Stack.Screen name="recepcion/entregas" options={{ headerShown: false, animation: "none" }} />
     </Stack>
     </View>
   );

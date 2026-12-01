@@ -97,11 +97,29 @@ describe("LoginScreen (Pantalla inicial de sesión, 2.2/2.3)", () => {
     expect(await screen.findByText("Credenciales inválidas")).toBeTruthy();
   });
 
-  it("solo ofrece Administración y Costura (sin Recepción)", async () => {
+  it("ofrece Administración, Recepción y Costura (01/12/2026)", async () => {
     await render(<LoginScreen />);
     expect(screen.getByRole("radio", { name: "Administración · Gestión del taller" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Recepción · Clientes, pedidos y entregas" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Costura · Mis pedidos asignados" })).toBeTruthy();
-    expect(screen.queryByText(/Recepción/)).toBeNull();
+  });
+
+  it("lleva a la recepcionista a su espacio cuando el perfil coincide", async () => {
+    api.login.mockResolvedValue({ access: "a", refresh: "r" });
+    api.yo.mockResolvedValue({
+      id: 3,
+      nombre: "Rosa M.",
+      email: "recepcion@ejemplo.com",
+      rol: "recepcionista",
+      activo: true,
+      debe_cambiar_contraseña: false,
+    });
+    await render(<LoginScreen />);
+    await fireEvent.press(screen.getByRole("radio", { name: "Recepción · Clientes, pedidos y entregas" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Continuar como Recepción" }));
+    expect(screen.getByText("Acceso de recepción")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Iniciar sesión" }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/recepcion"));
   });
 
   it("lleva a la administradora a su panel cuando el perfil coincide", async () => {

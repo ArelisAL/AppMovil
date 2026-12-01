@@ -5,15 +5,16 @@ import { router } from "expo-router";
 import { BotonMarca, CampoMarca, ChipMarca, IconoCostura } from "../src/components/Marca";
 import { BotonVerContrasena } from "../src/components/BotonVerContrasena";
 import { PantallaConTeclado } from "../src/components/PantallaConTeclado";
-import apiAuth, { mensajeDeError, type PerfilMovil } from "../src/api/auth";
+import apiAuth, { inicioDelRol, mensajeDeError, type PerfilMovil } from "../src/api/auth";
 import { cerrarSesion, guardarTokens, leerTokens, marcarUso } from "../src/auth/sesion";
 import type { NombreIcono } from "../src/components/Iconos";
 import { estilos } from "../src/theme/estilos";
 import { espacio, marca, radio, tema, tipo } from "../src/theme/marca";
 
-/** Perfiles de la app (igual que «¿Cómo ingresas?» de la web, sin recepción). */
+/** Perfiles de la app (igual que «¿Cómo ingresas?» de la web). */
 const PERFILES: { valor: PerfilMovil; nombre: string; detalle: string; icono: NombreIcono; acceso: string; instruccion: string }[] = [
   { valor: "administradora", nombre: "Administración", detalle: "Gestión del taller", icono: "tijeras", acceso: "Acceso de administradora", instruccion: "Ingresa con tu cuenta de administradora para gestionar el taller." },
+  { valor: "recepcionista", nombre: "Recepción", detalle: "Clientes, pedidos y entregas", icono: "persona", acceso: "Acceso de recepción", instruccion: "Usa las credenciales que te entregó la administradora." },
   { valor: "costurera", nombre: "Costura", detalle: "Mis pedidos asignados", icono: "aguja", acceso: "Acceso de costurera", instruccion: "Usa las credenciales que te entregó la administradora." },
 ];
 
@@ -48,7 +49,7 @@ export default function LoginScreen() {
       } else if (usuario["debe_cambiar_contraseña"]) {
         router.replace("/cambiar-contrasena");
       } else {
-        router.replace(perfil === "administradora" ? "/admin" : "/");
+        router.replace(inicioDelRol(perfil) ?? "/");
       }
     } catch (e) {
       setError(mensajeDeError(e));
