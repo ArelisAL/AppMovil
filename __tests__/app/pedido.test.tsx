@@ -4,6 +4,8 @@ import { Alert } from "react-native";
 import apiAuth from "../../src/api/auth";
 import { cambiarEstado, guardarNotaInterna, listarFotos, obtenerFoto, obtenerPedido, subirFoto } from "../../src/api/pedidos";
 import { elegirImagen } from "../../src/components/elegirImagen";
+import { listarCategorias, listarMedidasPrenda, listarPrendas } from "../../src/api/catalogo";
+import { registrarMedidas } from "../../src/api/clientes";
 import DetallePedido from "../../app/pedido/[id]";
 
 jest.mock("expo-router", () => ({
@@ -79,6 +81,27 @@ describe("Detalle del pedido de la costurera (paridad con la web)", () => {
     expect(await screen.findByText(/Ana Costurera/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pasar a En proceso" })).toBeTruthy();
     expect(screen.getAllByText("Mujer").length).toBeGreaterThan(0);
+  });
+
+  it("la costurera cambia la categoría a Hombre al tomar medidas", async () => {
+    jest.mocked(listarCategorias).mockResolvedValue([
+      { id: 1, codigo: "MUJER", nombre: "Mujer", tipos_medida: [] },
+      { id: 2, codigo: "HOMBRE", nombre: "Hombre", tipos_medida: [] },
+    ]);
+    jest.mocked(listarPrendas).mockImplementation(async (categoria: string) =>
+      categoria === "HOMBRE" ? [{ id: 20, codigo: "camisas", nombre: "Camisa", categoria: "HOMBRE" }] : [],
+    );
+    jest.mocked(listarMedidasPrenda).mockImplementation(async (id: number) =>
+      id === 20 ? [{ codigo: "contorno_pecho", nombre: "Contorno de pecho", como_se_toma: "Alrededor del pecho.", opcional: false }] : [],
+    );
+    jest.mocked(registrarMedidas).mockResolvedValue({} as never);
+    await render(<DetallePedido />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Hombre" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Camisa" }));
+    await fireEvent.changeText(await screen.findByLabelText("Medida Contorno de pecho en centimetros"), "98,5");
+    await fireEvent.press(screen.getByRole("button", { name: "Guardar medidas" }));
+    await waitFor(() => expect(registrarMedidas).toHaveBeenCalledWith(3, "HOMBRE", 20, { contorno_pecho: 98.5 }));
+    expect(await screen.findByText("Toma de medidas guardada.")).toBeTruthy();
   });
 
   it("la costurera escribe y guarda la nota interna", async () => {
