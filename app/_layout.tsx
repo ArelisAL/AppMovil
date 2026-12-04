@@ -35,6 +35,10 @@ export default function RootLayout() {
         name="cambiar-contrasena"
         options={{ title: "Cambiar contraseña", headerShown: false }}
       />
+      <Stack.Screen
+        name="recuperar-contrasena"
+        options={{ title: "Recuperar contraseña", headerShown: false }}
+      />
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="pedido/[id]" options={{ title: "Detalle del pedido" }} />
       <Stack.Screen name="admin/index" options={{ headerShown: false, animation: "none" }} />
@@ -45,6 +49,13 @@ export default function RootLayout() {
       <Stack.Screen name="admin/tela/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="admin/pagos" options={{ headerShown: false, animation: "none" }} />
       <Stack.Screen name="admin/pagos/[codigo]" options={{ headerShown: false }} />
+      <Stack.Screen name="recepcion/index" options={{ headerShown: false, animation: "none" }} />
+      <Stack.Screen name="recepcion/clientes" options={{ headerShown: false, animation: "none" }} />
+      <Stack.Screen name="recepcion/cliente/[id]" options={{ headerShown: false }} />
+      <Stack.Screen name="recepcion/pedidos" options={{ headerShown: false, animation: "none" }} />
+      <Stack.Screen name="recepcion/pedido-nuevo" options={{ headerShown: false }} />
+      <Stack.Screen name="recepcion/pedido/[codigo]" options={{ headerShown: false }} />
+      <Stack.Screen name="recepcion/entregas" options={{ headerShown: false, animation: "none" }} />
     </Stack>
     </View>
   );

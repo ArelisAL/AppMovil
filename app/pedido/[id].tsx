@@ -300,7 +300,7 @@ export default function DetallePedido() {
               <EstadoPedido estado={pedido.estado} />
             </View>
             <Text style={estilos.titulo}>{pedido.prenda_nombre}</Text>
-            <View style={pantalla.dato}><IconoCostura nombre="persona" size={16} color={tema.titulo} /><Text style={pantalla.datoTexto}>{pedido.cliente_nombre}</Text></View>
+            <View style={pantalla.dato}><IconoCostura nombre="persona" size={16} color={tema.titulo} /><Text style={pantalla.datoTexto}>{pedido.cliente_nombre}{pedido.cliente_genero ? ` · ${pedido.cliente_genero}` : ''}</Text></View>
             <View style={pantalla.dato}><IconoCostura nombre="prenda" size={16} color={tema.titulo} /><Text style={pantalla.datoTexto}>{pedido.categoria_nombre ?? pedido.categoria_codigo}</Text></View>
             <View style={pantalla.dato}><IconoCostura nombre="calendario" size={16} color={tema.titulo} /><Text style={pantalla.datoTexto}>Entrega {pedido.fecha_entrega}</Text></View>
           </View>

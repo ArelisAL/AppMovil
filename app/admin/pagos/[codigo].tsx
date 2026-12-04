@@ -5,13 +5,13 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { mensajeDeError } from "../../../src/api/auth";
 import { listarPagosPedido, obtenerPedidoTaller, type Pago, type PedidoTaller } from "../../../src/api/admin";
 import { useSesionAdmin } from "../../../src/auth/useSesionAdmin";
-import { EstadoPedido, IconoCostura } from "../../../src/components/Marca";
+import { BotonMarca, EstadoPedido, IconoCostura } from "../../../src/components/Marca";
 import { PantallaAdmin } from "../../../src/components/PantallaAdmin";
 import { dinero, fechaCorta } from "../../../src/components/formato";
 import { estilos } from "../../../src/theme/estilos";
 import { espacio, marca, radio, sombraTarjeta, tema, tipo } from "../../../src/theme/marca";
 
-/** 13 · Historial de abonos de un pedido (solo consulta). */
+/** 13 · Historial de abonos de un pedido (registrar o anular se hace en el detalle del pedido). */
 export default function HistorialAbonos() {
   const { codigo } = useLocalSearchParams<{ codigo: string }>();
   const [pedido, setPedido] = useState<PedidoTaller | null>(null);
@@ -99,6 +99,7 @@ export default function HistorialAbonos() {
             <IconoCostura nombre="carrete" size={16} />
             <Text style={[estilos.nota, vistas.flex]}>Los abonos anulados quedan en el historial; nunca se borran.</Text>
           </View>
+          <BotonMarca secundario onPress={() => router.push({ pathname: "/recepcion/pedido/[codigo]", params: { codigo: pedido.codigo } })} accessibilityLabel="Registrar o anular abonos">Registrar o anular abonos</BotonMarca>
         </View>
       ) : null}
     </PantallaAdmin>

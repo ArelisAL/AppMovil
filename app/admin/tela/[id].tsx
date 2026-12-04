@@ -12,6 +12,7 @@ import {
   type Tela,
 } from "../../../src/api/admin";
 import { useSesionAdmin } from "../../../src/auth/useSesionAdmin";
+import { DatosTela, FotosPorColor } from "../../../src/components/admin/EdicionTela";
 import { elegirImagen, type OrigenImagen } from "../../../src/components/elegirImagen";
 import { BotonMarca, CampoMarca, IconoCostura } from "../../../src/components/Marca";
 import { PantallaAdmin } from "../../../src/components/PantallaAdmin";
@@ -19,7 +20,7 @@ import { dinero, metros } from "../../../src/components/formato";
 import { estilos } from "../../../src/theme/estilos";
 import { espacio, marca, radio, sombraTarjeta, tema, tipo } from "../../../src/theme/marca";
 
-/** Ficha de una tela: foto (cámara o galería) y colores disponibles. */
+/** Ficha de una tela: datos, foto (cámara o galería), colores y foto por color. */
 export default function FichaTela() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [tela, setTela] = useState<Tela | null>(null);
@@ -142,6 +143,8 @@ export default function FichaTela() {
             <Text style={estilos.nota}>{dinero(tela.precio_metro)} por metro · {tela.proveedor}</Text>
           </View>
 
+          <DatosTela key={[tela.nombre, tela.color, tela.precio_metro, tela.proveedor, tela.stock_minimo].join("|")} tela={tela} alActualizar={(t) => { void mostrarTela(t); setMensaje("Datos de la tela guardados."); }} />
+
           <View style={[estilos.tarjetaBlanca, vistas.tarjeta]}>
             <Text style={estilos.seccion}>Imagen de la tela</Text>
             <View style={vistas.foto}>
@@ -186,6 +189,8 @@ export default function FichaTela() {
             />
             <BotonMarca onPress={() => void guardarColores()} disabled={!coloresCambiaron || guardando} accessibilityLabel="Guardar colores">Guardar colores</BotonMarca>
           </View>
+
+          <FotosPorColor tela={tela} alActualizar={(t) => { void mostrarTela(t); setMensaje("Foto del color actualizada."); }} />
         </>
       ) : null}
     </PantallaAdmin>

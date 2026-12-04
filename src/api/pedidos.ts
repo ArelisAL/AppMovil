@@ -6,6 +6,7 @@ export interface PedidoMovil {
   cliente: number;
   prenda: number;
   cliente_nombre: string;
+  cliente_genero?: string | null;
   prenda_nombre: string;
   categoria_codigo: string;
   categoria_nombre?: string;

@@ -19,6 +19,7 @@ const pedido = {
   cliente: 3,
   prenda: 4,
   cliente_nombre: "Clienta ficticia",
+  cliente_genero: "Femenino",
   prenda_nombre: "Blusa",
   categoria_codigo: "MUJER",
   categoria_nombre: "Mujer",
@@ -81,6 +82,7 @@ describe("Detalle del pedido de la costurera (paridad con la web)", () => {
     expect(await screen.findByText(/Ana Costurera/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pasar a En proceso" })).toBeTruthy();
     expect(screen.getAllByText("Mujer").length).toBeGreaterThan(0);
+    expect(screen.getByText("Clienta ficticia · Femenino")).toBeTruthy();
   });
 
   it("la costurera cambia la categoría a Hombre al tomar medidas", async () => {

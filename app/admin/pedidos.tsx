@@ -1,10 +1,11 @@
+import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { mensajeDeError } from "../../src/api/auth";
 import { listarConsumosPedido, listarPedidosTaller, type PedidoTaller, type UsoTelaPedido } from "../../src/api/admin";
 import { useSesionAdmin } from "../../src/auth/useSesionAdmin";
-import { ChipMarca, EstadoPedido, IconoCostura, colorEstado } from "../../src/components/Marca";
+import { BotonMarca, ChipMarca, EstadoPedido, IconoCostura, colorEstado } from "../../src/components/Marca";
 import { PantallaAdmin } from "../../src/components/PantallaAdmin";
 import { fechaCorta } from "../../src/components/formato";
 import { estilos } from "../../src/theme/estilos";
@@ -55,6 +56,7 @@ export default function PedidosAdmin() {
 
   return (
     <PantallaAdmin activa="pedidos" titulo="Pedidos" descripcion="Todos los pedidos del taller, su estado y quién los cose.">
+      <BotonMarca onPress={() => router.push("/recepcion/pedido-nuevo")} accessibilityLabel="Nuevo pedido">Nuevo pedido</BotonMarca>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={vistas.filtros}>
         {ESTADOS.map((opcion) => {
           const activo = estado === opcion;
@@ -90,7 +92,7 @@ export default function PedidosAdmin() {
           </View>
           <View style={vistas.fila}>
             <IconoCostura nombre="persona" size={16} />
-            <Text style={vistas.detalle}>Cliente · {p.cliente_nombre}</Text>
+            <Text style={vistas.detalle}>Cliente · {p.cliente_nombre}{p.cliente_genero ? ` (${p.cliente_genero})` : ''}</Text>
           </View>
           <View style={vistas.fila}>
             <IconoCostura nombre="calendario" size={16} />
@@ -127,9 +129,18 @@ export default function PedidosAdmin() {
                   </ChipMarca>
                 </View>
               ))}
-              <Text style={estilos.nota}>Fecha de entrega, asignación, nota y consumos se cambian desde AdminWeb.</Text>
             </View>
           ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Abrir pedido ${p.codigo}`}
+            onPress={() => router.push({ pathname: "/recepcion/pedido/[codigo]", params: { codigo: p.codigo } })}
+            hitSlop={6}
+            style={vistas.verMas}
+          >
+            <Text style={vistas.enlace}>Abrir pedido: editar, asignar, estado, abonos</Text>
+            <IconoCostura nombre="flecha" size={16} />
+          </Pressable>
         </View>
       ))}
 

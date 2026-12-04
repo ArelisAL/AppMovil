@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "fran-costuras-app",
+    "name": "Fran-Costuras",
     "slug": "fran-costuras-app",
     "scheme": "fran-costuras",
     "version": "1.0.0",
@@ -21,7 +21,9 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.RECORD_AUDIO"
-      ]
+      ],
+      "package": "com.francosturas.app",
+      "permissions": []
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -32,11 +34,21 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Fran-Costuras usa tus fotos para agregar la imagen de las telas del inventario.",
+          "photosPermission": "Fran-Costuras usa tus fotos para agregar la imagen de las telas y de sus colores.",
           "cameraPermission": "Fran-Costuras usa la cámara para fotografiar las telas del inventario y el trabajo de los pedidos.",
           "microphonePermission": false
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "fda1b1f7-1702-43a9-ae4c-4af63c592175"
+      }
+    }
   }
 }

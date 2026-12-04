@@ -21,8 +21,18 @@ export const esCosturera = (usuario: Usuario): boolean => usuario.rol === "costu
 export const esAdministradora = (usuario: Usuario): boolean =>
   usuario.rol === "administradora";
 
-/** Perfiles que pueden entrar a la app (sin recepción). */
-export type PerfilMovil = "administradora" | "costurera";
+export const esRecepcionista = (usuario: Usuario): boolean => usuario.rol === "recepcionista";
+
+/** Perfiles que pueden entrar a la app (01/12/2026: se suma recepción). */
+export type PerfilMovil = "administradora" | "recepcionista" | "costurera";
+
+/** Pantalla de inicio de cada perfil; null si el rol no entra a la app. */
+export function inicioDelRol(rol: string): "/admin" | "/recepcion" | "/" | null {
+  if (rol === "administradora") return "/admin";
+  if (rol === "recepcionista") return "/recepcion";
+  if (rol === "costurera") return "/";
+  return null;
+}
 
 /** Devuelve el mensaje en español del campo "detalle" que devuelve la API. */
 export function mensajeDeError(error: unknown): string {
@@ -77,6 +87,31 @@ export const apiAuth = {
     });
     return data;
   },
+
+  /** POST /api/v1/auth/recuperar-contrasena/ — enlace por correo (solo administradora).
+   * La API responde igual exista o no el correo. */
+  async solicitarRecuperacion(email: string): Promise<string> {
+    const { data } = await api.post<{ detalle: string }>("/auth/recuperar-contrasena/", { email });
+    return data.detalle;
+  },
+
+  /** POST /api/v1/auth/restablecer-contrasena/ — uid y token del enlace del correo. */
+  async restablecerConEnlace(uid: string, token: string, nuevaContrasena: string): Promise<string> {
+    const { data } = await api.post<{ detalle: string }>("/auth/restablecer-contrasena/", {
+      uid,
+      token,
+      nueva_contrasena: nuevaContrasena,
+    });
+    return data.detalle;
+  },
 };
+
+/** Lee uid y token del enlace del correo pegado en la app. */
+export function leerEnlaceRecuperacion(texto: string): { uid: string; token: string } | null {
+  const uid = /[?&]uid=([^&\s#]+)/.exec(texto)?.[1];
+  const token = /[?&]token=([^&\s#]+)/.exec(texto)?.[1];
+  if (!uid || !token) return null;
+  return { uid: decodeURIComponent(uid), token: decodeURIComponent(token) };
+}
 
 export default apiAuth;
