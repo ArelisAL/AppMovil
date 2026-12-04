@@ -289,6 +289,14 @@ export async function editarUsuario(
   return data;
 }
 
+/** POST /usuarios/{id}/restablecer-contrasena/ — contraseña temporal para recepción o costura. */
+export async function restablecerContrasenaUsuario(id: number, passwordTemporal: string): Promise<UsuarioTaller> {
+  const { data } = await api.post<UsuarioTaller>(`/usuarios/${id}/restablecer-contrasena/`, {
+    password_temporal: passwordTemporal,
+  });
+  return data;
+}
+
 /** DELETE /usuarios/{id}/ — desactiva la cuenta (no la borra). */
 export async function desactivarUsuario(id: number): Promise<void> {
   await api.delete(`/usuarios/${id}/`);

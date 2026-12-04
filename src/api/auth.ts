@@ -87,6 +87,31 @@ export const apiAuth = {
     });
     return data;
   },
+
+  /** POST /api/v1/auth/recuperar-contrasena/ — enlace por correo (solo administradora).
+   * La API responde igual exista o no el correo. */
+  async solicitarRecuperacion(email: string): Promise<string> {
+    const { data } = await api.post<{ detalle: string }>("/auth/recuperar-contrasena/", { email });
+    return data.detalle;
+  },
+
+  /** POST /api/v1/auth/restablecer-contrasena/ — uid y token del enlace del correo. */
+  async restablecerConEnlace(uid: string, token: string, nuevaContrasena: string): Promise<string> {
+    const { data } = await api.post<{ detalle: string }>("/auth/restablecer-contrasena/", {
+      uid,
+      token,
+      nueva_contrasena: nuevaContrasena,
+    });
+    return data.detalle;
+  },
 };
+
+/** Lee uid y token del enlace del correo pegado en la app. */
+export function leerEnlaceRecuperacion(texto: string): { uid: string; token: string } | null {
+  const uid = /[?&]uid=([^&\s#]+)/.exec(texto)?.[1];
+  const token = /[?&]token=([^&\s#]+)/.exec(texto)?.[1];
+  if (!uid || !token) return null;
+  return { uid: decodeURIComponent(uid), token: decodeURIComponent(token) };
+}
 
 export default apiAuth;

@@ -119,6 +119,13 @@ export default function LoginScreen() {
           } />
 
           <BotonMarca onPress={() => void iniciarSesion()} cargando={cargando} accessibilityLabel="Iniciar sesión">{cargando ? "Iniciando…" : "Iniciar sesión"}</BotonMarca>
+          {perfil === "administradora" ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="¿Olvidaste tu contraseña?" onPress={() => router.push("/recuperar-contrasena")} hitSlop={8}>
+              <Text style={[vistas.mostrarTexto, vistas.centrado]}>¿Olvidaste tu contraseña?</Text>
+            </Pressable>
+          ) : (
+            <Text style={[estilos.nota, vistas.centrado]}>¿Olvidaste tu contraseña? Pide a la administradora que la restablezca.</Text>
+          )}
           <View style={vistas.privacidad}><IconoCostura nombre="carrete" size={16} color={tema.titulo} /><Text style={[estilos.nota, vistas.privacidadTexto]}>Tu sesión se protege en este dispositivo.</Text></View>
         </View>
         )}

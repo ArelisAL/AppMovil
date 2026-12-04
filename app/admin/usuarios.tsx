@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { mensajeDeError } from "../../src/api/auth";
-import { crearUsuario, desactivarUsuario, editarUsuario, listarUsuarios, type UsuarioTaller } from "../../src/api/admin";
+import { crearUsuario, desactivarUsuario, editarUsuario, listarUsuarios, restablecerContrasenaUsuario, type UsuarioTaller } from "../../src/api/admin";
 import { useSesionAdmin } from "../../src/auth/useSesionAdmin";
 import { BotonVerContrasena } from "../../src/components/BotonVerContrasena";
 import { Paginacion, VolverResumen, vistasLista } from "../../src/components/ListaAdmin";
@@ -36,6 +36,9 @@ export default function UsuariosAdmin() {
   const [edicion, setEdicion] = useState<number | null>(null);
   const [verContrasena, setVerContrasena] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const [restablecer, setRestablecer] = useState<UsuarioTaller | null>(null);
+  const [temporal, setTemporal] = useState("");
+  const [verTemporal, setVerTemporal] = useState(false);
 
   const cargar = useCallback(async () => {
     try {
@@ -78,6 +81,20 @@ export default function UsuariosAdmin() {
     }, edicion === null ? "Cuenta creada. Comparte la contraseña temporal en persona: deberá cambiarla al entrar." : "Cuenta actualizada.");
   };
 
+  const puedeRestablecer = (u: UsuarioTaller) =>
+    u.id !== actual?.id && (u.rol === "recepcionista" || u.rol === "costurera");
+
+  const guardarTemporal = () => {
+    if (!restablecer) return;
+    const cuenta = restablecer;
+    void ejecutar(async () => {
+      await restablecerContrasenaUsuario(cuenta.id, temporal);
+      setRestablecer(null);
+      setTemporal("");
+      setVerTemporal(false);
+    }, `Contraseña temporal asignada a ${cuenta.nombre}. Compártela en persona: deberá cambiarla al entrar y sus sesiones abiertas se cerraron.`);
+  };
+
   const desactivar = (u: UsuarioTaller) => {
     Alert.alert("Desactivar cuenta", `¿Desactivas la cuenta de ${u.nombre}? Ya no podrá iniciar sesión.`, [
       { text: "Cancelar", style: "cancel" },
@@ -107,6 +124,13 @@ export default function UsuariosAdmin() {
           <BotonMarca onPress={guardar} cargando={guardando} disabled={!formulario.nombre.trim() || !formulario.email.trim() || (edicion === null && formulario.password.length < 10)} accessibilityLabel="Guardar cuenta">Guardar</BotonMarca>
           <BotonMarca secundario onPress={() => { setFormulario(null); setEdicion(null); }} accessibilityLabel="Cancelar">Cancelar</BotonMarca>
         </Tarjeta>
+      ) : restablecer ? (
+        <Tarjeta icono="equipo" titulo={`Restablecer contraseña de ${restablecer.nombre}`}>
+          <Text style={estilos.texto}>Asigna una contraseña temporal. {restablecer.nombre} deberá cambiarla en su próximo ingreso.</Text>
+          <CampoMarca etiqueta="Nueva contraseña temporal" ayuda="Mínimo 10 caracteres." secureTextEntry={!verTemporal} autoCapitalize="none" value={temporal} onChangeText={setTemporal} accessibilityLabel="Nueva contraseña temporal" accion={<BotonVerContrasena visible={verTemporal} onPress={() => setVerTemporal((v) => !v)} />} />
+          <BotonMarca onPress={guardarTemporal} cargando={guardando} disabled={temporal.length < 10} accessibilityLabel="Restablecer contraseña">Restablecer contraseña</BotonMarca>
+          <BotonMarca secundario onPress={() => { setRestablecer(null); setTemporal(""); setVerTemporal(false); }} accessibilityLabel="Cancelar restablecimiento">Cancelar</BotonMarca>
+        </Tarjeta>
       ) : (
         <BotonMarca onPress={() => { setFormulario(vacio); setEdicion(null); setExito(null); }} accessibilityLabel="Nueva cuenta">Nueva cuenta</BotonMarca>
       )}
@@ -127,9 +151,14 @@ export default function UsuariosAdmin() {
               </View>
               {u.debe_cambiar_contraseña ? <Text style={estilos.nota}>Debe cambiar su contraseña temporal.</Text> : null}
               <View style={vistas.acciones}>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Editar ${u.nombre}`} onPress={() => { setFormulario({ nombre: u.nombre, email: u.email, rol: u.rol, password: "" }); setEdicion(u.id); setExito(null); }} hitSlop={6}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Editar ${u.nombre}`} onPress={() => { setFormulario({ nombre: u.nombre, email: u.email, rol: u.rol, password: "" }); setEdicion(u.id); setRestablecer(null); setExito(null); }} hitSlop={6}>
                   <Text style={vistas.enlace}>Editar</Text>
                 </Pressable>
+                {puedeRestablecer(u) ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Restablecer contraseña de ${u.nombre}`} disabled={guardando} onPress={() => { setRestablecer(u); setFormulario(null); setEdicion(null); setTemporal(""); setExito(null); }} hitSlop={6}>
+                    <Text style={vistas.enlace}>Restablecer contraseña</Text>
+                  </Pressable>
+                ) : null}
                 {u.activo && u.id !== actual?.id ? (
                   <Pressable accessibilityRole="button" accessibilityLabel={`Desactivar ${u.nombre}`} disabled={guardando} onPress={() => desactivar(u)} hitSlop={6}>
                     <Text style={vistas.peligro}>Desactivar</Text>
@@ -148,7 +177,7 @@ export default function UsuariosAdmin() {
 const vistas = StyleSheet.create({
   roles: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   rol: { backgroundColor: marca.blanco, borderWidth: 1, borderColor: marca.lila },
-  acciones: { flexDirection: "row", gap: 18, paddingTop: 4 },
+  acciones: { flexDirection: "row", flexWrap: "wrap", gap: 18, paddingTop: 4 },
   enlace: { ...tipo.etiqueta, color: tema.titulo },
   peligro: { ...tipo.etiqueta, color: tema.error },
 });

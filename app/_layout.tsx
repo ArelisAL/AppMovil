@@ -35,6 +35,10 @@ export default function RootLayout() {
         name="cambiar-contrasena"
         options={{ title: "Cambiar contraseña", headerShown: false }}
       />
+      <Stack.Screen
+        name="recuperar-contrasena"
+        options={{ title: "Recuperar contraseña", headerShown: false }}
+      />
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="pedido/[id]" options={{ title: "Detalle del pedido" }} />
       <Stack.Screen name="admin/index" options={{ headerShown: false, animation: "none" }} />
