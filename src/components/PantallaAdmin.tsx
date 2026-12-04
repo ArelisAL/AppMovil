@@ -1,6 +1,6 @@
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import type { ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { cerrarSesion } from "../auth/sesion";
 import { estilos } from "../theme/estilos";
@@ -9,23 +9,31 @@ import { IconoCostura } from "./Marca";
 import type { NombreIcono } from "./Iconos";
 
 export type SeccionAdmin = "resumen" | "pedidos" | "inventario" | "pagos";
+export type SeccionRecepcion = "inicio" | "clientes" | "pedidos" | "entregas";
 
-type RutaAdmin = "/admin" | "/admin/pedidos" | "/admin/inventario" | "/admin/pagos";
+type Seccion<C extends string> = { clave: C; nombre: string; icono: NombreIcono; ruta: Href };
 
 // Mismas secciones que la barra lateral de AdminWeb; Usuarios y Servicios se
 // abren desde «Resumen» (accesos directos), como en el panel web.
-const SECCIONES: { clave: SeccionAdmin; nombre: string; icono: NombreIcono; ruta: RutaAdmin }[] = [
+const SECCIONES_ADMIN: Seccion<SeccionAdmin>[] = [
   { clave: "resumen", nombre: "Resumen", icono: "resumen", ruta: "/admin" },
   { clave: "pedidos", nombre: "Pedidos", icono: "prenda", ruta: "/admin/pedidos" },
   { clave: "inventario", nombre: "Inventario", icono: "inventario", ruta: "/admin/inventario" },
   { clave: "pagos", nombre: "Pagos", icono: "pagos", ruta: "/admin/pagos" },
 ];
 
-/** Barra inferior «Navegación inferior · Administradora» del Figma. */
-export function NavegacionAdmin({ activa }: { activa: SeccionAdmin }) {
+// Mismas secciones que la barra lateral de recepción en Frontend (01/12/2026).
+const SECCIONES_RECEPCION: Seccion<SeccionRecepcion>[] = [
+  { clave: "inicio", nombre: "Inicio", icono: "resumen", ruta: "/recepcion" },
+  { clave: "clientes", nombre: "Clientes", icono: "persona", ruta: "/recepcion/clientes" },
+  { clave: "pedidos", nombre: "Pedidos", icono: "prenda", ruta: "/recepcion/pedidos" },
+  { clave: "entregas", nombre: "Entregas", icono: "calendario", ruta: "/recepcion/entregas" },
+];
+
+function Navegacion<C extends string>({ secciones, activa }: { secciones: Seccion<C>[]; activa: C }) {
   return (
     <View style={vistas.nav} accessibilityRole="tablist">
-      {SECCIONES.map((s) => {
+      {secciones.map((s) => {
         const on = s.clave === activa;
         return (
           <Pressable
@@ -45,6 +53,11 @@ export function NavegacionAdmin({ activa }: { activa: SeccionAdmin }) {
       })}
     </View>
   );
+}
+
+/** Barra inferior «Navegación inferior · Administradora» del Figma. */
+export function NavegacionAdmin({ activa }: { activa: SeccionAdmin }) {
+  return <Navegacion secciones={SECCIONES_ADMIN} activa={activa} />;
 }
 
 /** Barra de marca con «Salir», igual que en «Mis pedidos». */
@@ -72,13 +85,33 @@ type Props = {
 
 /** Marco común de las pantallas de la administradora: barra, encabezado, contenido y navegación. */
 export function PantallaAdmin({ activa, titulo, descripcion, children }: Props) {
+  return <Marco saludo="Panel de administración" titulo={titulo} descripcion={descripcion} nav={<NavegacionAdmin activa={activa} />}>{children}</Marco>;
+}
+
+/** Marco de las pantallas de recepción, con su barra inferior. */
+export function PantallaRecepcion({ activa, titulo, descripcion, children }: Omit<Props, "activa"> & { activa: SeccionRecepcion }) {
+  return <Marco saludo="Recepción" titulo={titulo} descripcion={descripcion} nav={<Navegacion secciones={SECCIONES_RECEPCION} activa={activa} />}>{children}</Marco>;
+}
+
+/**
+ * Pantallas de mostrador que comparten recepción y administradora (clientes,
+ * pedidos, entregas): muestra la barra inferior del perfil que entró.
+ */
+export function PantallaMostrador({ rol, recepcion, admin, titulo, descripcion, children }: { rol: string | undefined; recepcion: SeccionRecepcion; admin: SeccionAdmin; titulo?: string; descripcion?: string; children: ReactNode }) {
+  return rol === "administradora"
+    ? <PantallaAdmin activa={admin} titulo={titulo} descripcion={descripcion}>{children}</PantallaAdmin>
+    : <PantallaRecepcion activa={recepcion} titulo={titulo} descripcion={descripcion}>{children}</PantallaRecepcion>;
+}
+
+function Marco({ saludo, titulo, descripcion, nav, children }: { saludo: string; titulo?: string; descripcion?: string; nav: ReactNode; children: ReactNode }) {
   return (
-    <View style={vistas.raiz}>
-      <ScrollView contentContainerStyle={[estilos.contenedor, vistas.contenido]} keyboardShouldPersistTaps="handled">
+    // Sube el contenido cuando aparece el teclado (formularios de mostrador).
+    <KeyboardAvoidingView style={vistas.raiz} behavior="padding">
+      <ScrollView contentContainerStyle={[estilos.contenedor, vistas.contenido]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <BarraFranCosturas />
         {titulo ? (
           <View style={vistas.cabecera}>
-            <Text style={vistas.saludo}>Panel de administración</Text>
+            <Text style={vistas.saludo}>{saludo}</Text>
             <Text style={estilos.titulo}>{titulo}</Text>
             {descripcion ? <Text style={estilos.texto}>{descripcion}</Text> : null}
           </View>
@@ -86,9 +119,9 @@ export function PantallaAdmin({ activa, titulo, descripcion, children }: Props) 
         {children}
       </ScrollView>
       <View style={vistas.navZona}>
-        <NavegacionAdmin activa={activa} />
+        {nav}
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

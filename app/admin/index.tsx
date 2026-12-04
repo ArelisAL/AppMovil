@@ -21,7 +21,7 @@ import { espacio, marca, radio, sombraTarjeta, tema, tipo } from "../../src/them
 
 type Resumen = { pedidos: number; equipo: number; servicios: number; alertas: number };
 
-type Ruta = "/admin/usuarios" | "/admin/pedidos" | "/admin/inventario" | "/admin/servicios" | "/admin/pagos";
+type Ruta = "/admin/usuarios" | "/admin/pedidos" | "/admin/inventario" | "/admin/servicios" | "/admin/pagos" | "/recepcion/clientes" | "/recepcion/entregas";
 
 // Mismos accesos directos que el inicio de AdminWeb.
 const ACCESOS: { ruta: Ruta; titulo: string; texto: string; icono: NombreIcono; fondo: string }[] = [
@@ -30,6 +30,8 @@ const ACCESOS: { ruta: Ruta; titulo: string; texto: string; icono: NombreIcono; 
   { ruta: "/admin/inventario", titulo: "Inventario", texto: "Telas, fotos, colores y alertas.", icono: "inventario", fondo: marca.verdeMenta },
   { ruta: "/admin/servicios", titulo: "Servicios", texto: "Catálogo y tarifas.", icono: "servicios", fondo: marca.amarilloSuave },
   { ruta: "/admin/pagos", titulo: "Pagos", texto: "Abonos y saldos.", icono: "pagos", fondo: marca.lila },
+  { ruta: "/recepcion/clientes", titulo: "Clientes", texto: "Registrar, corregir o eliminar clientes.", icono: "persona", fondo: marca.rosaPastel },
+  { ruta: "/recepcion/entregas", titulo: "Entregas", texto: "Pedidos terminados listos para retirar.", icono: "calendario", fondo: marca.verdeMenta },
 ];
 
 /** Resumen del taller (equivale al inicio de AdminWeb). */

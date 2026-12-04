@@ -36,6 +36,15 @@ export interface Tela {
   stock_minimo: string;
   stock_bajo: boolean;
   colores_disponibles: string[];
+  /** Un registro por color, con su propia foto (01/12/2026). */
+  colores?: ColorTela[];
+  tiene_imagen: boolean;
+  imagen_actualizada_en: string | null;
+}
+
+export interface ColorTela {
+  id: number;
+  nombre: string;
   tiene_imagen: boolean;
   imagen_actualizada_en: string | null;
 }
@@ -218,5 +227,100 @@ export async function subirImagenTela(id: number, archivo: ArchivoImagen): Promi
 /** DELETE /telas/{id}/imagen/ — quita la foto. */
 export async function quitarImagenTela(id: number): Promise<Tela> {
   const { data } = await api.delete<Tela>(`/telas/${id}/imagen/`);
+  return data;
+}
+
+/** PATCH /telas/{id}/ — corrige los datos de la tela (igual que AdminWeb). */
+export async function editarTela(
+  id: number,
+  datos: Partial<Pick<Tela, "nombre" | "color" | "precio_metro" | "proveedor" | "stock_minimo">>,
+): Promise<Tela> {
+  const { data } = await api.patch<Tela>(`/telas/${id}/`, datos);
+  return data;
+}
+
+function formularioImagen(archivo: ArchivoImagen): FormData {
+  const formulario = new FormData();
+  formulario.append("imagen", { uri: archivo.uri, name: archivo.nombre, type: archivo.mimeType } as unknown as Blob);
+  return formulario;
+}
+
+/** GET /telas/{id}/colores/{color}/imagen/ — foto de un color (data URL). */
+export async function obtenerImagenColor(telaId: number, colorId: number): Promise<string> {
+  const { data } = await api.get<{ imagen: string }>(`/telas/${telaId}/colores/${colorId}/imagen/`);
+  return data.imagen;
+}
+
+/** PUT /telas/{id}/colores/{color}/imagen/ — sube o reemplaza la foto del color. */
+export async function subirImagenColor(telaId: number, colorId: number, archivo: ArchivoImagen): Promise<Tela> {
+  const { data } = await api.put<Tela>(`/telas/${telaId}/colores/${colorId}/imagen/`, formularioImagen(archivo), {
+    headers: { "Content-Type": "multipart/form-data" },
+    transformRequest: (cuerpo) => cuerpo,
+  });
+  return data;
+}
+
+/** DELETE /telas/{id}/colores/{color}/imagen/ — quita la foto del color. */
+export async function quitarImagenColor(telaId: number, colorId: number): Promise<Tela> {
+  const { data } = await api.delete<Tela>(`/telas/${telaId}/colores/${colorId}/imagen/`);
+  return data;
+}
+
+// --- Usuarios (igual que la pantalla «Usuarios» de AdminWeb) -------------------
+
+export interface DatosUsuarioNuevo {
+  nombre: string;
+  email: string;
+  rol: UsuarioTaller["rol"];
+  /** Contraseña temporal: la persona debe cambiarla en su primer ingreso. */
+  password: string;
+}
+
+export async function crearUsuario(datos: DatosUsuarioNuevo): Promise<UsuarioTaller> {
+  const { data } = await api.post<UsuarioTaller>("/usuarios/", datos);
+  return data;
+}
+
+export async function editarUsuario(
+  id: number,
+  datos: Partial<Pick<UsuarioTaller, "nombre" | "email" | "rol">>,
+): Promise<UsuarioTaller> {
+  const { data } = await api.patch<UsuarioTaller>(`/usuarios/${id}/`, datos);
+  return data;
+}
+
+/** POST /usuarios/{id}/restablecer-contrasena/ — contraseña temporal para recepción o costura. */
+export async function restablecerContrasenaUsuario(id: number, passwordTemporal: string): Promise<UsuarioTaller> {
+  const { data } = await api.post<UsuarioTaller>(`/usuarios/${id}/restablecer-contrasena/`, {
+    password_temporal: passwordTemporal,
+  });
+  return data;
+}
+
+/** DELETE /usuarios/{id}/ — desactiva la cuenta (no la borra). */
+export async function desactivarUsuario(id: number): Promise<void> {
+  await api.delete(`/usuarios/${id}/`);
+}
+
+// --- Servicios y tarifas -------------------------------------------------------
+
+export interface CambioServicio {
+  codigo: string;
+  nombre: string;
+  categoria: string;
+  descripcion: string;
+  unidad: string;
+  tarifa_base: string | null;
+  requiere_valoracion: boolean;
+  activo: boolean;
+}
+
+export async function crearServicio(datos: CambioServicio): Promise<ServicioCatalogo> {
+  const { data } = await api.post<ServicioCatalogo>("/servicios/", datos);
+  return data;
+}
+
+export async function editarServicio(id: number, datos: Partial<CambioServicio>): Promise<ServicioCatalogo> {
+  const { data } = await api.patch<ServicioCatalogo>(`/servicios/${id}/`, datos);
   return data;
 }
