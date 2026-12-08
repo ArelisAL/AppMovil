@@ -65,7 +65,18 @@ export const apiAuth = {
     return data;
   },
 
-  /** POST /api/v1/auth/google/ — {credential} (ID token de Google) → {access, refresh}. */
+  /** POST /api/v1/auth/registro/ — el cliente crea su propia cuenta (08/12/2026). */
+  async registrarCliente(nombre: string, email: string, contrasena: string): Promise<Tokens> {
+    const { data } = await api.post<Tokens>("/auth/registro/", {
+      nombre,
+      email,
+      password: contrasena,
+    });
+    return data;
+  },
+
+  /** POST /api/v1/auth/google/ — solo clientes: {credential} (ID token de Google)
+   * → {access, refresh}. Si el cliente no tiene cuenta, la API se la crea. */
   async loginConGoogle(credential: string): Promise<Tokens> {
     const { data } = await api.post<Tokens>("/auth/google/", { credential });
     return data;

@@ -18,7 +18,7 @@ const PERFILES: { valor: PerfilMovil; nombre: string; detalle: string; icono: No
   { valor: "recepcionista", nombre: "Recepción", detalle: "Clientes, pedidos y entregas", icono: "persona", acceso: "Acceso de recepción", instruccion: "Usa las credenciales que te entregó la administradora." },
   { valor: "costurera", nombre: "Costura", detalle: "Mis pedidos asignados", icono: "aguja", acceso: "Acceso de costurera", instruccion: "Usa las credenciales que te entregó la administradora." },
   // Portal del cliente (07/12/2026), igual que en el Frontend.
-  { valor: "cliente", nombre: "Cliente", detalle: "Mis pedidos y saldo", icono: "prenda", acceso: "Portal del cliente", instruccion: "Entra con Google usando el correo que registraste en el taller, o con tu correo y contraseña." },
+  { valor: "cliente", nombre: "Cliente", detalle: "Mis pedidos y saldo", icono: "prenda", acceso: "Portal del cliente", instruccion: "Entra con tu correo y contraseña o con Google. ¿Primera vez? Crea tu cuenta." },
 ];
 
 /** Perfiles que recuperan su contraseña por correo (el resto la pide a la administradora). */
@@ -150,6 +150,11 @@ export default function LoginScreen() {
           ) : (
             <Text style={[estilos.nota, vistas.centrado]}>¿Olvidaste tu contraseña? Pide a la administradora que la restablezca.</Text>
           )}
+          {perfil === "cliente" ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Crear cuenta" onPress={() => router.push("/crear-cuenta")} hitSlop={8}>
+              <Text style={[estilos.nota, vistas.centrado]}>¿Aún no tienes cuenta? <Text style={vistas.mostrarTexto}>Crear cuenta</Text></Text>
+            </Pressable>
+          ) : null}
           <View style={vistas.privacidad}><IconoCostura nombre="carrete" size={16} color={tema.titulo} /><Text style={[estilos.nota, vistas.privacidadTexto]}>Tu sesión se protege en este dispositivo.</Text></View>
         </View>
         )}

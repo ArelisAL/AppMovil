@@ -289,8 +289,19 @@ describe("LoginScreen · Iniciar sesión con Google (cliente, 08/12/2026)", () =
     expect(await screen.findByText("Credenciales inválidas")).toBeTruthy();
   });
 
-  it("solo aparece para el perfil cliente", async () => {
-    await elegirPerfil("Costura · Mis pedidos asignados", "Continuar como Costura");
+  it.each([
+    ["Administración · Gestión del taller", "Continuar como Administración"],
+    ["Recepción · Clientes, pedidos y entregas", "Continuar como Recepción"],
+    ["Costura · Mis pedidos asignados", "Continuar como Costura"],
+  ])("Google y «Crear cuenta» no aparecen para el personal (%s)", async (radio, boton) => {
+    await elegirPerfil(radio, boton);
     expect(screen.queryByRole("button", { name: "Iniciar sesión con Google" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Crear cuenta" })).toBeNull();
+  });
+
+  it("el cliente puede ir a «Crear cuenta» (08/12/2026)", async () => {
+    await elegirPerfil("Cliente · Mis pedidos y saldo", "Continuar como Cliente");
+    await fireEvent.press(screen.getByRole("button", { name: "Crear cuenta" }));
+    expect(jest.mocked(router.push)).toHaveBeenCalledWith("/crear-cuenta");
   });
 });
