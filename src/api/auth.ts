@@ -23,12 +23,15 @@ export const esAdministradora = (usuario: Usuario): boolean =>
 
 export const esRecepcionista = (usuario: Usuario): boolean => usuario.rol === "recepcionista";
 
-/** Perfiles que pueden entrar a la app (01/12/2026: se suma recepción). */
-export type PerfilMovil = "administradora" | "recepcionista" | "costurera";
+export const esCliente = (usuario: Usuario): boolean => usuario.rol === "cliente";
+
+/** Perfiles que pueden entrar a la app (01/12/2026: recepción; 07/12/2026: portal del cliente). */
+export type PerfilMovil = "administradora" | "recepcionista" | "costurera" | "cliente";
 
 /** Pantalla de inicio de cada perfil; null si el rol no entra a la app. */
-export function inicioDelRol(rol: string): "/admin" | "/recepcion" | "/" | null {
+export function inicioDelRol(rol: string): "/admin" | "/recepcion" | "/cliente" | "/" | null {
   if (rol === "administradora") return "/admin";
+  if (rol === "cliente") return "/cliente";
   if (rol === "recepcionista") return "/recepcion";
   if (rol === "costurera") return "/";
   return null;
@@ -88,7 +91,7 @@ export const apiAuth = {
     return data;
   },
 
-  /** POST /api/v1/auth/recuperar-contrasena/ — enlace por correo (solo administradora).
+  /** POST /api/v1/auth/recuperar-contrasena/ — enlace por correo (administradora y cliente del portal).
    * La API responde igual exista o no el correo. */
   async solicitarRecuperacion(email: string): Promise<string> {
     const { data } = await api.post<{ detalle: string }>("/auth/recuperar-contrasena/", { email });

@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import apiAuth, { inicioDelRol, mensajeDeError, type Usuario } from "../api/auth";
 import { cerrarSesion, inactividadExpirada, leerTokens } from "./sesion";
 
-type Rol = "administradora" | "recepcionista" | "costurera";
+type Rol = "administradora" | "recepcionista" | "costurera" | "cliente";
 
 /**
  * Valida la sesión al entrar a cada pantalla y lleva a cada perfil a su espacio

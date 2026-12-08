@@ -10,6 +10,7 @@ import type { NombreIcono } from "./Iconos";
 
 export type SeccionAdmin = "resumen" | "pedidos" | "inventario" | "pagos";
 export type SeccionRecepcion = "inicio" | "clientes" | "pedidos" | "entregas";
+export type SeccionCliente = "pedidos" | "medidas" | "servicios" | "solicitudes";
 
 type Seccion<C extends string> = { clave: C; nombre: string; icono: NombreIcono; ruta: Href };
 
@@ -28,6 +29,14 @@ const SECCIONES_RECEPCION: Seccion<SeccionRecepcion>[] = [
   { clave: "clientes", nombre: "Clientes", icono: "persona", ruta: "/recepcion/clientes" },
   { clave: "pedidos", nombre: "Pedidos", icono: "prenda", ruta: "/recepcion/pedidos" },
   { clave: "entregas", nombre: "Entregas", icono: "calendario", ruta: "/recepcion/entregas" },
+];
+
+// Mismas secciones que la barra del portal del cliente en Frontend (07/12/2026).
+const SECCIONES_CLIENTE: Seccion<SeccionCliente>[] = [
+  { clave: "pedidos", nombre: "Pedidos", icono: "prenda", ruta: "/cliente" },
+  { clave: "medidas", nombre: "Medidas", icono: "aguja", ruta: "/cliente/medidas" },
+  { clave: "servicios", nombre: "Servicios", icono: "servicios", ruta: "/cliente/servicios" },
+  { clave: "solicitudes", nombre: "Solicitar", icono: "mas", ruta: "/cliente/solicitudes" },
 ];
 
 function Navegacion<C extends string>({ secciones, activa }: { secciones: Seccion<C>[]; activa: C }) {
@@ -91,6 +100,11 @@ export function PantallaAdmin({ activa, titulo, descripcion, children }: Props) 
 /** Marco de las pantallas de recepción, con su barra inferior. */
 export function PantallaRecepcion({ activa, titulo, descripcion, children }: Omit<Props, "activa"> & { activa: SeccionRecepcion }) {
   return <Marco saludo="Recepción" titulo={titulo} descripcion={descripcion} nav={<Navegacion secciones={SECCIONES_RECEPCION} activa={activa} />}>{children}</Marco>;
+}
+
+/** Marco del portal del cliente, con su barra inferior. */
+export function PantallaCliente({ activa, titulo, descripcion, children }: Omit<Props, "activa"> & { activa: SeccionCliente }) {
+  return <Marco saludo="Mi portal" titulo={titulo} descripcion={descripcion} nav={<Navegacion secciones={SECCIONES_CLIENTE} activa={activa} />}>{children}</Marco>;
 }
 
 /**

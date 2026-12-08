@@ -9,7 +9,8 @@ import { estilos } from "../src/theme/estilos";
 import { espacio, marca, radio, tema, tipo } from "../src/theme/marca";
 
 /**
- * Recuperación de contraseña de la administradora (igual que AdminWeb).
+ * Recuperación de contraseña de la administradora (igual que AdminWeb) y del
+ * cliente del portal (igual que el portal del Frontend).
  * Solo pide el correo y envía el enlace (la API no revela si el correo existe).
  * La contraseña nueva se crea desde el enlace del correo, que se abre en el navegador.
  */
@@ -37,7 +38,7 @@ export default function RecuperarContrasenaScreen() {
       <View style={vistas.cabecera}>
         <View style={vistas.iconoCaja}><IconoCostura nombre="tijeras" size={24} color={tema.titulo} /></View>
         <Text style={estilos.titulo}>¿Olvidaste tu contraseña?</Text>
-        <Text style={estilos.texto}>Escribe el correo de la cuenta de administración. Te enviaremos un enlace para crear una contraseña nueva.</Text>
+        <Text style={estilos.texto}>Escribe el correo de tu cuenta de administración o de tu portal de cliente. Te enviaremos un enlace para crear una contraseña nueva.</Text>
       </View>
 
       <View style={[estilos.tarjetaBlanca, vistas.formulario]}>
@@ -46,7 +47,7 @@ export default function RecuperarContrasenaScreen() {
           <View accessibilityRole="alert" style={vistas.aviso}><IconoCostura nombre="aguja" size={18} color={tema.titulo} /><Text style={vistas.avisoTexto}>{enviado}</Text></View>
         ) : (
           <>
-            <CampoMarca etiqueta="Correo electrónico" icono="aguja" placeholder="Correo de la administradora" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" value={email} onChangeText={setEmail} accessibilityLabel="Correo electrónico" returnKeyType="send" onSubmitEditing={() => void pedirEnlace()} />
+            <CampoMarca etiqueta="Correo electrónico" icono="aguja" placeholder="Escribe tu correo" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" value={email} onChangeText={setEmail} accessibilityLabel="Correo electrónico" returnKeyType="send" onSubmitEditing={() => void pedirEnlace()} />
             <BotonMarca onPress={() => void pedirEnlace()} cargando={cargando} disabled={!email.trim()} accessibilityLabel="Enviar enlace">{cargando ? "Enviando…" : "Enviar enlace"}</BotonMarca>
           </>
         )}
