@@ -65,6 +65,12 @@ export const apiAuth = {
     return data;
   },
 
+  /** POST /api/v1/auth/google/ — {credential} (ID token de Google) → {access, refresh}. */
+  async loginConGoogle(credential: string): Promise<Tokens> {
+    const { data } = await api.post<Tokens>("/auth/google/", { credential });
+    return data;
+  },
+
   /** POST /api/v1/auth/refresh/ — {refresh} → {access, refresh} (2.2). */
   async refresh(refresco: string): Promise<Tokens> {
     const { data } = await api.post<Tokens>("/auth/refresh/", { refresh: refresco });

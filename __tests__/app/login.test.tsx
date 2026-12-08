@@ -8,6 +8,7 @@ import { router } from "expo-router";
 
 import apiAuth from "../../src/api/auth";
 import { guardarTokens, leerTokens, marcarUso } from "../../src/auth/sesion";
+import { credencialDeGoogle, googleDisponible } from "../../src/auth/google";
 import LoginScreen from "../../app/login";
 
 jest.mock("expo-router", () => ({ router: { replace: jest.fn(), push: jest.fn() } }));
@@ -18,6 +19,7 @@ jest.mock("../../src/api/auth", () => ({
   default: {
     ...jest.requireActual("../../src/api/auth").default,
     login: jest.fn(),
+    loginConGoogle: jest.fn(),
     refresh: jest.fn(),
     yo: jest.fn(),
     logout: jest.fn(),
@@ -31,6 +33,12 @@ jest.mock("../../src/auth/sesion", () => ({
   marcarUso: jest.fn(),
   cerrarSesion: jest.fn(),
   cerradoPorInactividad: jest.fn(() => false),
+}));
+
+jest.mock("../../src/auth/google", () => ({
+  googleDisponible: jest.fn(() => true),
+  credencialDeGoogle: jest.fn(),
+  ErrorGoogle: class ErrorGoogle extends Error {},
 }));
 
 const api = jest.mocked(apiAuth);
@@ -224,5 +232,65 @@ describe("LoginScreen (Pantalla inicial de sesión, 2.2/2.3)", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Iniciar sesión" }));
     expect(await screen.findByText(/El perfil elegido no coincide/)).toBeTruthy();
     expect(replace).not.toHaveBeenCalledWith("/cliente");
+  });
+});
+
+
+describe("LoginScreen · Iniciar sesión con Google (cliente, 08/12/2026)", () => {
+  const credencial = jest.mocked(credencialDeGoogle);
+  const disponible = jest.mocked(googleDisponible);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    leer.mockResolvedValue({ acceso: null, refresco: null });
+    disponible.mockReturnValue(true);
+  });
+
+  async function elegirPerfil(radio: string, boton: string) {
+    await render(<LoginScreen />);
+    await fireEvent.press(screen.getByRole("radio", { name: radio }));
+    await fireEvent.press(screen.getByRole("button", { name: boton }));
+  }
+
+  it("el cliente entra con Google y va a su portal", async () => {
+    credencial.mockResolvedValue("id-token-ficticio");
+    api.loginConGoogle.mockResolvedValue({ access: "a", refresh: "r" });
+    api.yo.mockResolvedValue({
+      id: 9,
+      nombre: "Ana Ficticia",
+      email: "ana@correo.test",
+      rol: "cliente",
+      activo: true,
+      debe_cambiar_contraseña: false,
+    });
+    await elegirPerfil("Cliente · Mis pedidos y saldo", "Continuar como Cliente");
+    await fireEvent.press(screen.getByRole("button", { name: "Iniciar sesión con Google" }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/cliente"));
+    expect(api.loginConGoogle).toHaveBeenCalledWith("id-token-ficticio");
+    expect(guardar).toHaveBeenCalledWith("a", "r");
+  });
+
+  it("si cancela el selector de Google no llama a la API", async () => {
+    credencial.mockResolvedValue(null);
+    await elegirPerfil("Cliente · Mis pedidos y saldo", "Continuar como Cliente");
+    await fireEvent.press(screen.getByRole("button", { name: "Iniciar sesión con Google" }));
+    await waitFor(() => expect(credencial).toHaveBeenCalled());
+    expect(api.loginConGoogle).not.toHaveBeenCalled();
+    expect(guardar).not.toHaveBeenCalled();
+  });
+
+  it("muestra el error de la API si el correo no tiene cuenta", async () => {
+    credencial.mockResolvedValue("id-token-ficticio");
+    api.loginConGoogle.mockRejectedValue({
+      response: { data: { detalle: "Credenciales inválidas" } },
+    });
+    await elegirPerfil("Cliente · Mis pedidos y saldo", "Continuar como Cliente");
+    await fireEvent.press(screen.getByRole("button", { name: "Iniciar sesión con Google" }));
+    expect(await screen.findByText("Credenciales inválidas")).toBeTruthy();
+  });
+
+  it("solo aparece para el perfil cliente", async () => {
+    await elegirPerfil("Costura · Mis pedidos asignados", "Continuar como Costura");
+    expect(screen.queryByRole("button", { name: "Iniciar sesión con Google" })).toBeNull();
   });
 });

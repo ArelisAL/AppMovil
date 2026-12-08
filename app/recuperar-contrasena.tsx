@@ -56,7 +56,7 @@ export default function RecuperarContrasenaScreen() {
         </Pressable>
       </View>
 
-      <Text style={[estilos.nota, vistas.pie]}>Recepción y costura: pide a la administradora que restablezca tu contraseña.</Text>
+      <Text style={[estilos.nota, vistas.pie]}>Clientes: también puedes entrar con «Iniciar sesión con Google» o pedir en el taller una contraseña temporal. Recepción y costura: pide a la administradora que restablezca tu contraseña.</Text>
     </PantallaConTeclado>
   );
 }
