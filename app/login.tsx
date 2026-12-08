@@ -16,7 +16,12 @@ const PERFILES: { valor: PerfilMovil; nombre: string; detalle: string; icono: No
   { valor: "administradora", nombre: "Administración", detalle: "Gestión del taller", icono: "tijeras", acceso: "Acceso de administradora", instruccion: "Ingresa con tu cuenta de administradora para gestionar el taller." },
   { valor: "recepcionista", nombre: "Recepción", detalle: "Clientes, pedidos y entregas", icono: "persona", acceso: "Acceso de recepción", instruccion: "Usa las credenciales que te entregó la administradora." },
   { valor: "costurera", nombre: "Costura", detalle: "Mis pedidos asignados", icono: "aguja", acceso: "Acceso de costurera", instruccion: "Usa las credenciales que te entregó la administradora." },
+  // Portal del cliente (07/12/2026), igual que en el Frontend.
+  { valor: "cliente", nombre: "Cliente", detalle: "Mis pedidos y saldo", icono: "prenda", acceso: "Portal del cliente", instruccion: "Usa el correo que registraste en el taller. Si aún no tienes contraseña, créala con el enlace que te enviamos por correo." },
 ];
+
+/** Perfiles que recuperan su contraseña por correo (el resto la pide a la administradora). */
+const CON_RECUPERACION: PerfilMovil[] = ["administradora", "cliente"];
 
 export default function LoginScreen() {
   const [email, setEmail] = useState("");
@@ -108,7 +113,7 @@ export default function LoginScreen() {
               <Text style={vistas.mostrarTexto}>Cambiar</Text>
             </Pressable>
           </View>
-          <Text style={vistas.saludo}>¡Bienvenida!</Text>
+          <Text style={vistas.saludo}>{perfil === "cliente" ? "¡Hola!" : "¡Bienvenida!"}</Text>
           <Text style={estilos.texto}>{opcionElegida.instruccion}</Text>
           {error ? <Text accessibilityRole="alert" style={estilos.error}>{error}</Text> : null}
 
@@ -119,7 +124,7 @@ export default function LoginScreen() {
           } />
 
           <BotonMarca onPress={() => void iniciarSesion()} cargando={cargando} accessibilityLabel="Iniciar sesión">{cargando ? "Iniciando…" : "Iniciar sesión"}</BotonMarca>
-          {perfil === "administradora" ? (
+          {CON_RECUPERACION.includes(perfil) ? (
             <Pressable accessibilityRole="button" accessibilityLabel="¿Olvidaste tu contraseña?" onPress={() => router.push("/recuperar-contrasena")} hitSlop={8}>
               <Text style={[vistas.mostrarTexto, vistas.centrado]}>¿Olvidaste tu contraseña?</Text>
             </Pressable>
