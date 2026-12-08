@@ -56,14 +56,26 @@ describe("CrearCuentaScreen (cuenta propia del cliente, 08/12/2026)", () => {
     jest.mocked(googleDisponible).mockReturnValue(true);
   });
 
-  it("crea la cuenta con correo y contraseña y entra a su portal", async () => {
-    api.registrarCliente.mockResolvedValue({ access: "a", refresh: "r" });
-    api.yo.mockResolvedValue(cliente);
+  it("crea la cuenta con correo y queda en revisión de recepción", async () => {
+    api.registrarCliente.mockResolvedValue({ estado: "PENDIENTE", detalle: "Recepción revisará tu cuenta." });
     await render(<CrearCuentaScreen />);
     await llenar();
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/cliente"));
+    expect(await screen.findByText("Tu cuenta está en revisión")).toBeTruthy();
+    expect(screen.getByText("Recepción revisará tu cuenta.")).toBeTruthy();
     expect(api.registrarCliente).toHaveBeenCalledWith("Lucía", "lucia@correo.test", "Aguja-Lila-2026");
-    expect(guardarTokens).toHaveBeenCalledWith("a", "r");
+    expect(guardarTokens).not.toHaveBeenCalled();
+    expect(api.yo).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Volver a iniciar sesión" }));
+    expect(replace).toHaveBeenCalledWith("/login");
+  });
+
+  it("con Google nuevo también queda en revisión", async () => {
+    jest.mocked(credencialDeGoogle).mockResolvedValue("id-token");
+    api.loginConGoogle.mockResolvedValue({ estado: "PENDIENTE", detalle: "Recepción revisará tu cuenta." });
+    await render(<CrearCuentaScreen />);
+    await fireEvent.press(screen.getByRole("button", { name: "Registrarme con Google" }));
+    expect(await screen.findByText("Tu cuenta está en revisión")).toBeTruthy();
+    expect(guardarTokens).not.toHaveBeenCalled();
   });
 
   it("no envía si las contraseñas no coinciden o son cortas", async () => {
@@ -84,7 +96,7 @@ describe("CrearCuentaScreen (cuenta propia del cliente, 08/12/2026)", () => {
     expect(await screen.findByText("Ese correo ya está registrado en el taller.")).toBeTruthy();
   });
 
-  it("se registra con Google", async () => {
+  it("con Google ya aprobado entra a su portal", async () => {
     jest.mocked(credencialDeGoogle).mockResolvedValue("id-token");
     api.loginConGoogle.mockResolvedValue({ access: "a", refresh: "r" });
     api.yo.mockResolvedValue(cliente);

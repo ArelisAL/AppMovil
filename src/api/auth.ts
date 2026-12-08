@@ -1,6 +1,16 @@
 import { api } from "./client";
 
 /** Campos devueltos por POST /api/v1/auth/login/ y POST /api/v1/auth/refresh/ (DERCAS §7.2). */
+/** Respuesta 202: la cuenta quedó pendiente de aprobación de recepción (08/12/2026). */
+export interface SolicitudEnviada {
+  estado: "PENDIENTE";
+  detalle: string;
+}
+
+export function esSolicitudEnviada(respuesta: unknown): respuesta is SolicitudEnviada {
+  return Boolean(respuesta && typeof respuesta === "object" && (respuesta as SolicitudEnviada).estado === "PENDIENTE");
+}
+
 export interface Tokens {
   access: string;
   refresh: string;
@@ -65,9 +75,9 @@ export const apiAuth = {
     return data;
   },
 
-  /** POST /api/v1/auth/registro/ — el cliente crea su propia cuenta (08/12/2026). */
-  async registrarCliente(nombre: string, email: string, contrasena: string): Promise<Tokens> {
-    const { data } = await api.post<Tokens>("/auth/registro/", {
+  /** POST /api/v1/auth/registro/ — el cliente pide su cuenta; recepción la aprueba (08/12/2026). */
+  async registrarCliente(nombre: string, email: string, contrasena: string): Promise<SolicitudEnviada> {
+    const { data } = await api.post<SolicitudEnviada>("/auth/registro/", {
       nombre,
       email,
       password: contrasena,
@@ -76,9 +86,10 @@ export const apiAuth = {
   },
 
   /** POST /api/v1/auth/google/ — solo clientes: {credential} (ID token de Google)
-   * → {access, refresh}. Si el cliente no tiene cuenta, la API se la crea. */
-  async loginConGoogle(credential: string): Promise<Tokens> {
-    const { data } = await api.post<Tokens>("/auth/google/", { credential });
+   * → {access, refresh}. Si el cliente no tiene cuenta, la API crea su solicitud
+   * (202, pendiente de aprobación de recepción) y no hay tokens. */
+  async loginConGoogle(credential: string): Promise<Tokens | SolicitudEnviada> {
+    const { data } = await api.post<Tokens | SolicitudEnviada>("/auth/google/", { credential });
     return data;
   },
 

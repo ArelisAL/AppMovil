@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { BotonMarca, CampoMarca, IconoCostura } from "../src/components/Marca";
 import { BotonVerContrasena } from "../src/components/BotonVerContrasena";
 import { PantallaConTeclado } from "../src/components/PantallaConTeclado";
-import apiAuth, { inicioDelRol, mensajeDeError } from "../src/api/auth";
+import apiAuth, { esSolicitudEnviada, inicioDelRol, mensajeDeError, type SolicitudEnviada } from "../src/api/auth";
 import { cerrarSesion, guardarTokens, marcarUso } from "../src/auth/sesion";
 import { credencialDeGoogle, ErrorGoogle, googleDisponible } from "../src/auth/google";
 import { estilos } from "../src/theme/estilos";
@@ -14,8 +14,8 @@ import { espacio, marca, radio, tema, tipo } from "../src/theme/marca";
 /**
  * «Crear cuenta» del cliente (pedido de Arelis, 08/12/2026), igual que el
  * portal del Frontend: con correo y contraseña, o con Google (solo clientes).
- * Si el taller ya registró ese correo en una ficha, la API pide entrar con
- * Google (correo verificado) para no exponer los pedidos de otra persona.
+ * Desde el 08/12/2026 toda cuenta nueva queda «en revisión» hasta que
+ * recepción la apruebe (Recepción → Cuentas nuevas); aquí solo se avisa.
  */
 export default function CrearCuentaScreen() {
   const [nombre, setNombre] = useState("");
@@ -25,13 +25,18 @@ export default function CrearCuentaScreen() {
   const [mostrar, setMostrar] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [enRevision, setEnRevision] = useState<string | null>(null);
 
-  const entrar = async (obtenerTokens: () => Promise<{ access: string; refresh: string } | null>): Promise<void> => {
+  const entrar = async (obtenerTokens: () => Promise<{ access: string; refresh: string } | SolicitudEnviada | null>): Promise<void> => {
     setCargando(true);
     setError(null);
     try {
       const tokens = await obtenerTokens();
       if (!tokens) return; // Se canceló el selector de Google.
+      if (esSolicitudEnviada(tokens)) {
+        setEnRevision(tokens.detalle);
+        return;
+      }
       await guardarTokens(tokens.access, tokens.refresh);
       const usuario = await apiAuth.yo();
       if (usuario.rol !== "cliente" || !usuario.activo) {
@@ -69,6 +74,20 @@ export default function CrearCuentaScreen() {
       const credencial = await credencialDeGoogle();
       return credencial ? apiAuth.loginConGoogle(credencial) : null;
     });
+
+  if (enRevision) {
+    return (
+      <PantallaConTeclado contentContainerStyle={[estilos.contenedor, vistas.scroll]}>
+        <View style={[estilos.tarjetaBlanca, vistas.formulario]} accessibilityLabel="Cuenta en revisión">
+          <View style={[vistas.iconoCaja, vistas.iconoRevision]}><IconoCostura nombre="calendario" size={24} color={tema.titulo} /></View>
+          <Text style={estilos.titulo}>Tu cuenta está en revisión</Text>
+          <Text accessibilityRole="alert" style={estilos.texto}>{enRevision}</Text>
+          <Text style={estilos.nota}>Recepción del taller revisa cada cuenta nueva. Cuando la apruebe podrás iniciar sesión con el mismo correo o con Google.</Text>
+          <BotonMarca onPress={() => router.replace("/login")} accessibilityLabel="Volver a iniciar sesión">Volver a iniciar sesión</BotonMarca>
+        </View>
+      </PantallaConTeclado>
+    );
+  }
 
   return (
     <PantallaConTeclado contentContainerStyle={[estilos.contenedor, vistas.scroll]} desplazarAlFinal>
@@ -111,6 +130,7 @@ const vistas = StyleSheet.create({
   cabecera: { width: "100%", maxWidth: 430, gap: 8 },
   iconoCaja: { width: 46, height: 46, borderRadius: radio.boton, backgroundColor: marca.rosaPastel, alignItems: "center", justifyContent: "center" },
   formulario: { maxWidth: 430, gap: espacio.lista },
+  iconoRevision: { backgroundColor: marca.amarilloSuave },
   centrado: { textAlign: "center" },
   enlace: { ...tipo.etiqueta, color: tema.titulo },
   google: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, borderRadius: 999, borderWidth: 1, borderColor: marca.lila, backgroundColor: marca.blanco, paddingHorizontal: 16 },

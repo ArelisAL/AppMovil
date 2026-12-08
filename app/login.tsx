@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { BotonMarca, CampoMarca, ChipMarca, IconoCostura } from "../src/components/Marca";
 import { BotonVerContrasena } from "../src/components/BotonVerContrasena";
 import { PantallaConTeclado } from "../src/components/PantallaConTeclado";
-import apiAuth, { inicioDelRol, mensajeDeError, type PerfilMovil } from "../src/api/auth";
+import apiAuth, { esSolicitudEnviada, inicioDelRol, mensajeDeError, type PerfilMovil, type SolicitudEnviada } from "../src/api/auth";
 import { cerrarSesion, guardarTokens, leerTokens, marcarUso } from "../src/auth/sesion";
 import { credencialDeGoogle, ErrorGoogle, googleDisponible } from "../src/auth/google";
 import type { NombreIcono } from "../src/components/Iconos";
@@ -30,6 +30,7 @@ export default function LoginScreen() {
   const [mostrarContrasena, setMostrarContrasena] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   const [eleccion, setEleccion] = useState<PerfilMovil>("administradora");
   const [perfil, setPerfil] = useState<PerfilMovil | null>(null);
   const opcionElegida = PERFILES.find((p) => p.valor === (perfil ?? eleccion)) ?? PERFILES[0];
@@ -41,13 +42,19 @@ export default function LoginScreen() {
     })();
   }, []);
 
-  const completarAcceso = async (obtenerTokens: () => Promise<{ access: string; refresh: string } | null>): Promise<void> => {
+  const completarAcceso = async (obtenerTokens: () => Promise<{ access: string; refresh: string } | SolicitudEnviada | null>): Promise<void> => {
     if (!perfil) return;
     setCargando(true);
     setError(null);
+    setAviso(null);
     try {
       const tokens = await obtenerTokens();
       if (!tokens) return; // Se canceló el selector de Google.
+      if (esSolicitudEnviada(tokens)) {
+        // Cuenta nueva con Google: queda en revisión hasta que recepción la apruebe.
+        setAviso(tokens.detalle);
+        return;
+      }
       await guardarTokens(tokens.access, tokens.refresh);
       const usuario = await apiAuth.yo();
       if (!usuario.activo || usuario.rol !== perfil) {
@@ -126,6 +133,7 @@ export default function LoginScreen() {
           <Text style={vistas.saludo}>{perfil === "cliente" ? "¡Hola!" : "¡Bienvenida!"}</Text>
           <Text style={estilos.texto}>{opcionElegida.instruccion}</Text>
           {error ? <Text accessibilityRole="alert" style={estilos.error}>{error}</Text> : null}
+          {aviso ? <Text accessibilityRole="alert" style={vistas.aviso}>Tu cuenta está en revisión. {aviso}</Text> : null}
 
           <CampoMarca etiqueta="Correo electrónico" icono="aguja" placeholder="Escribe tu correo" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" value={email} onChangeText={setEmail} accessibilityLabel="Correo electrónico" returnKeyType="next" />
 
@@ -164,6 +172,7 @@ export default function LoginScreen() {
 }
 
 const vistas = StyleSheet.create({
+  aviso: { ...tipo.etiqueta, color: tema.texto, backgroundColor: marca.amarilloSuave, borderColor: marca.rosaIntenso, borderWidth: 1, borderRadius: radio.campo, padding: 12 },
   scroll: { alignItems: "center" },
   hero: { width: "100%", maxWidth: 430, alignItems: "center", gap: 8 },
   logoCaja: { width: 210, height: 140, borderRadius: 24, backgroundColor: marca.blanco, alignItems: "center", justifyContent: "center", overflow: "hidden" },

@@ -48,6 +48,11 @@ jest.mock("../../../src/api/pedidos", () => ({
   guardarNotaInterna: jest.fn(),
 }));
 
+jest.mock("../../../src/api/portal", () => ({
+  ...jest.requireActual("../../../src/api/portal"),
+  listarSolicitudesCuenta: jest.fn(async () => ({ count: 0, next: null, previous: null, results: [], pendientes: 2 })),
+}));
+
 jest.mock("../../../src/components/elegirImagen", () => ({ elegirImagen: jest.fn() }));
 
 jest.mock("../../../src/api/auth", () => ({
@@ -96,6 +101,8 @@ describe("Recepción en la app", () => {
     expect(screen.getByText("Por entregar")).toBeTruthy();
     expect(screen.getByText("4")).toBeTruthy();
     expect(screen.getByLabelText("Pedido FC-0007")).toBeTruthy();
+    expect(screen.getByLabelText("Abrir Cuentas nuevas")).toBeTruthy();
+    expect(screen.getByLabelText("2 por revisar")).toBeTruthy();
   });
 
   it("envía a la costurera a su espacio", async () => {

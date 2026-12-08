@@ -270,6 +270,16 @@ describe("LoginScreen · Iniciar sesión con Google (cliente, 08/12/2026)", () =
     expect(guardar).toHaveBeenCalledWith("a", "r");
   });
 
+  it("una cuenta nueva con Google queda en revisión y no guarda sesión", async () => {
+    credencial.mockResolvedValue("id-token-ficticio");
+    api.loginConGoogle.mockResolvedValue({ estado: "PENDIENTE", detalle: "Recepción revisará tu cuenta." });
+    await elegirPerfil("Cliente · Mis pedidos y saldo", "Continuar como Cliente");
+    await fireEvent.press(screen.getByRole("button", { name: "Iniciar sesión con Google" }));
+    expect(await screen.findByText(/Tu cuenta está en revisión/)).toBeTruthy();
+    expect(guardar).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it("si cancela el selector de Google no llama a la API", async () => {
     credencial.mockResolvedValue(null);
     await elegirPerfil("Cliente · Mis pedidos y saldo", "Continuar como Cliente");
