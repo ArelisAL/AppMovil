@@ -152,7 +152,7 @@ export default function LoginScreen() {
             </>
           ) : null}
           {CON_RECUPERACION.includes(perfil) ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="¿Olvidaste tu contraseña?" onPress={() => router.push("/recuperar-contrasena")} hitSlop={8}>
+            <Pressable accessibilityRole="button" accessibilityLabel="¿Olvidaste tu contraseña?" onPress={() => router.push({ pathname: "/recuperar-contrasena", params: { perfil } })} hitSlop={8}>
               <Text style={[vistas.mostrarTexto, vistas.centrado]}>¿Olvidaste tu contraseña?</Text>
             </Pressable>
           ) : (

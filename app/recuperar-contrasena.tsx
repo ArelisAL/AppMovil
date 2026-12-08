@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 
 import { BotonMarca, CampoMarca, IconoCostura } from "../src/components/Marca";
 import { PantallaConTeclado } from "../src/components/PantallaConTeclado";
@@ -13,8 +13,12 @@ import { espacio, marca, radio, tema, tipo } from "../src/theme/marca";
  * cliente del portal (igual que el portal del Frontend).
  * Solo pide el correo y envía el enlace (la API no revela si el correo existe).
  * La contraseña nueva se crea desde el enlace del correo, que se abre en el navegador.
+ * El perfil llega desde el login: solo con el perfil Administradora se pide sin filtro;
+ * con cualquier otro (o si falta) se envía `portal: true` y la API solo responde a clientes.
  */
 export default function RecuperarContrasenaScreen() {
+  const { perfil } = useLocalSearchParams<{ perfil?: string }>();
+  const esAdministradora = perfil === "administradora";
   const [email, setEmail] = useState("");
   const [enviado, setEnviado] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
@@ -24,7 +28,7 @@ export default function RecuperarContrasenaScreen() {
     setCargando(true);
     setError(null);
     try {
-      setEnviado(await apiAuth.solicitarRecuperacion(email.trim()));
+      setEnviado(await apiAuth.solicitarRecuperacion(email.trim(), !esAdministradora));
     } catch (e) {
       const estado = (e as { response?: { status?: number } })?.response?.status;
       setError(estado === 429 ? "Hiciste demasiadas solicitudes. Espera un momento e inténtalo de nuevo." : mensajeDeError(e));
@@ -38,7 +42,7 @@ export default function RecuperarContrasenaScreen() {
       <View style={vistas.cabecera}>
         <View style={vistas.iconoCaja}><IconoCostura nombre="tijeras" size={24} color={tema.titulo} /></View>
         <Text style={estilos.titulo}>¿Olvidaste tu contraseña?</Text>
-        <Text style={estilos.texto}>Escribe el correo de tu cuenta de administración o de tu portal de cliente. Te enviaremos un enlace para crear una contraseña nueva.</Text>
+        <Text style={estilos.texto}>{esAdministradora ? "Escribe el correo de tu cuenta de administración." : "Escribe el correo de tu cuenta de cliente."} Te enviaremos un enlace para crear una contraseña nueva.</Text>
       </View>
 
       <View style={[estilos.tarjetaBlanca, vistas.formulario]}>

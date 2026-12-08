@@ -211,7 +211,7 @@ describe("LoginScreen (Pantalla inicial de sesión, 2.2/2.3)", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Continuar como Cliente" }));
     expect(screen.getByText("Portal del cliente")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "¿Olvidaste tu contraseña?" }));
-    expect(router.push).toHaveBeenCalledWith("/recuperar-contrasena");
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/recuperar-contrasena", params: { perfil: "cliente" } });
     await fireEvent.press(screen.getByRole("button", { name: "Iniciar sesión" }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/cliente"));
   });

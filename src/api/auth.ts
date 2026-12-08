@@ -120,9 +120,11 @@ export const apiAuth = {
   },
 
   /** POST /api/v1/auth/recuperar-contrasena/ — enlace por correo (administradora y cliente del portal).
-   * La API responde igual exista o no el correo. */
-  async solicitarRecuperacion(email: string): Promise<string> {
-    const { data } = await api.post<{ detalle: string }>("/auth/recuperar-contrasena/", { email });
+   * Con `soloClientes` (perfil Cliente) se envía `portal: true` y la API solo manda el enlace a
+   * cuentas de cliente (08/12/2026). La API responde igual exista o no el correo. */
+  async solicitarRecuperacion(email: string, soloClientes = false): Promise<string> {
+    const cuerpo = soloClientes ? { email, portal: true } : { email };
+    const { data } = await api.post<{ detalle: string }>("/auth/recuperar-contrasena/", cuerpo);
     return data.detalle;
   },
 
