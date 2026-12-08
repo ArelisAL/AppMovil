@@ -11,3 +11,15 @@ export function fechaCorta(valor: string): string {
   if (!anio || !mes || !dia) return valor;
   return `${String(dia).padStart(2, "0")} ${MESES[mes - 1]} ${anio}`;
 }
+
+/** Como dinero(), pero muestra «—» cuando la API aún no tiene el valor. */
+export const dineroONada = (valor: string | number | null | undefined): string =>
+  valor === null || valor === undefined || valor === "" ? "—" : dinero(valor);
+
+/** Nombre de cada estado del pedido tal como lo ve el cliente (igual que el portal web). */
+export const ESTADO_PARA_CLIENTE: Record<string, string> = {
+  PENDIENTE: "Pendiente",
+  EN_PROCESO: "En proceso",
+  TERMINADO: "Listo para retirar",
+  ENTREGADO: "Entregado",
+};

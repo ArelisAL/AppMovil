@@ -10,7 +10,7 @@ import apiAuth from "../../src/api/auth";
 import { guardarTokens, leerTokens, marcarUso } from "../../src/auth/sesion";
 import LoginScreen from "../../app/login";
 
-jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
+jest.mock("expo-router", () => ({ router: { replace: jest.fn(), push: jest.fn() } }));
 
 jest.mock("../../src/api/auth", () => ({
   __esModule: true,
@@ -186,5 +186,43 @@ describe("LoginScreen (Pantalla inicial de sesión, 2.2/2.3)", () => {
     await render(<LoginScreen />);
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
     expect(api.login).not.toHaveBeenCalled();
+  });
+
+  it("lleva al cliente a su portal y le ofrece recuperar la contraseña (07/12/2026)", async () => {
+    api.login.mockResolvedValue({ access: "a", refresh: "r" });
+    api.yo.mockResolvedValue({
+      id: 40,
+      nombre: "Ana Pérez",
+      email: "ana@ejemplo.com",
+      rol: "cliente",
+      activo: true,
+      debe_cambiar_contraseña: false,
+    });
+    await render(<LoginScreen />);
+    await fireEvent.press(screen.getByRole("radio", { name: "Cliente · Mis pedidos y saldo" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Continuar como Cliente" }));
+    expect(screen.getByText("Portal del cliente")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "¿Olvidaste tu contraseña?" }));
+    expect(router.push).toHaveBeenCalledWith("/recuperar-contrasena");
+    await fireEvent.press(screen.getByRole("button", { name: "Iniciar sesión" }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/cliente"));
+  });
+
+  it("no deja entrar al portal con una cuenta del personal", async () => {
+    api.login.mockResolvedValue({ access: "a", refresh: "r" });
+    api.yo.mockResolvedValue({
+      id: 3,
+      nombre: "Rosa M.",
+      email: "recepcion@ejemplo.com",
+      rol: "recepcionista",
+      activo: true,
+      debe_cambiar_contraseña: false,
+    });
+    await render(<LoginScreen />);
+    await fireEvent.press(screen.getByRole("radio", { name: "Cliente · Mis pedidos y saldo" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Continuar como Cliente" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Iniciar sesión" }));
+    expect(await screen.findByText(/El perfil elegido no coincide/)).toBeTruthy();
+    expect(replace).not.toHaveBeenCalledWith("/cliente");
   });
 });
