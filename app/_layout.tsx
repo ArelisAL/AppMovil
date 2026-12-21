@@ -36,6 +36,10 @@ export default function RootLayout() {
         options={{ title: "Cambiar contraseña", headerShown: false }}
       />
       <Stack.Screen
+        name="crear-cuenta"
+        options={{ title: "Crear cuenta", headerShown: false }}
+      />
+      <Stack.Screen
         name="recuperar-contrasena"
         options={{ title: "Recuperar contraseña", headerShown: false }}
       />
@@ -56,6 +60,7 @@ export default function RootLayout() {
       <Stack.Screen name="recepcion/pedido-nuevo" options={{ headerShown: false }} />
       <Stack.Screen name="recepcion/pedido/[codigo]" options={{ headerShown: false }} />
       <Stack.Screen name="recepcion/entregas" options={{ headerShown: false, animation: "none" }} />
+      <Stack.Screen name="recepcion/cuentas" options={{ headerShown: false }} />
       <Stack.Screen name="cliente/index" options={{ headerShown: false, animation: "none" }} />
       <Stack.Screen name="cliente/pedido/[codigo]" options={{ headerShown: false }} />
       <Stack.Screen name="cliente/comprobante" options={{ headerShown: false }} />

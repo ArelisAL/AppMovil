@@ -5,8 +5,9 @@ import { router } from "expo-router";
 import { BotonMarca, CampoMarca, ChipMarca, IconoCostura } from "../src/components/Marca";
 import { BotonVerContrasena } from "../src/components/BotonVerContrasena";
 import { PantallaConTeclado } from "../src/components/PantallaConTeclado";
-import apiAuth, { inicioDelRol, mensajeDeError, type PerfilMovil } from "../src/api/auth";
+import apiAuth, { esSolicitudEnviada, inicioDelRol, mensajeDeError, type PerfilMovil, type SolicitudEnviada } from "../src/api/auth";
 import { cerrarSesion, guardarTokens, leerTokens, marcarUso } from "../src/auth/sesion";
+import { credencialDeGoogle, ErrorGoogle, googleDisponible } from "../src/auth/google";
 import type { NombreIcono } from "../src/components/Iconos";
 import { estilos } from "../src/theme/estilos";
 import { espacio, marca, radio, tema, tipo } from "../src/theme/marca";
@@ -17,7 +18,7 @@ const PERFILES: { valor: PerfilMovil; nombre: string; detalle: string; icono: No
   { valor: "recepcionista", nombre: "Recepción", detalle: "Clientes, pedidos y entregas", icono: "persona", acceso: "Acceso de recepción", instruccion: "Usa las credenciales que te entregó la administradora." },
   { valor: "costurera", nombre: "Costura", detalle: "Mis pedidos asignados", icono: "aguja", acceso: "Acceso de costurera", instruccion: "Usa las credenciales que te entregó la administradora." },
   // Portal del cliente (07/12/2026), igual que en el Frontend.
-  { valor: "cliente", nombre: "Cliente", detalle: "Mis pedidos y saldo", icono: "prenda", acceso: "Portal del cliente", instruccion: "Usa el correo que registraste en el taller. Si aún no tienes contraseña, créala con el enlace que te enviamos por correo." },
+  { valor: "cliente", nombre: "Cliente", detalle: "Mis pedidos y saldo", icono: "prenda", acceso: "Portal del cliente", instruccion: "Entra con tu correo y contraseña o con Google. ¿Primera vez? Crea tu cuenta." },
 ];
 
 /** Perfiles que recuperan su contraseña por correo (el resto la pide a la administradora). */
@@ -29,6 +30,7 @@ export default function LoginScreen() {
   const [mostrarContrasena, setMostrarContrasena] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   const [eleccion, setEleccion] = useState<PerfilMovil>("administradora");
   const [perfil, setPerfil] = useState<PerfilMovil | null>(null);
   const opcionElegida = PERFILES.find((p) => p.valor === (perfil ?? eleccion)) ?? PERFILES[0];
@@ -40,13 +42,20 @@ export default function LoginScreen() {
     })();
   }, []);
 
-  const iniciarSesion = async (): Promise<void> => {
+  const completarAcceso = async (obtenerTokens: () => Promise<{ access: string; refresh: string } | SolicitudEnviada | null>): Promise<void> => {
     if (!perfil) return;
     setCargando(true);
     setError(null);
+    setAviso(null);
     try {
-      const { access, refresh } = await apiAuth.login(email, contrasena);
-      await guardarTokens(access, refresh);
+      const tokens = await obtenerTokens();
+      if (!tokens) return; // Se canceló el selector de Google.
+      if (esSolicitudEnviada(tokens)) {
+        // Cuenta nueva con Google: queda en revisión hasta que recepción la apruebe.
+        setAviso(tokens.detalle);
+        return;
+      }
+      await guardarTokens(tokens.access, tokens.refresh);
       const usuario = await apiAuth.yo();
       if (!usuario.activo || usuario.rol !== perfil) {
         await cerrarSesion();
@@ -57,12 +66,20 @@ export default function LoginScreen() {
         router.replace(inicioDelRol(perfil) ?? "/");
       }
     } catch (e) {
-      setError(mensajeDeError(e));
+      setError(e instanceof ErrorGoogle ? e.message : mensajeDeError(e));
     } finally {
       setCargando(false);
       marcarUso();
     }
   };
+
+  const iniciarSesion = (): Promise<void> => completarAcceso(() => apiAuth.login(email, contrasena));
+
+  const iniciarConGoogle = (): Promise<void> =>
+    completarAcceso(async () => {
+      const credencial = await credencialDeGoogle();
+      return credencial ? apiAuth.loginConGoogle(credencial) : null;
+    });
 
   return (
     <PantallaConTeclado contentContainerStyle={[estilos.contenedor, vistas.scroll]} desplazarAlFinal>
@@ -116,6 +133,7 @@ export default function LoginScreen() {
           <Text style={vistas.saludo}>{perfil === "cliente" ? "¡Hola!" : "¡Bienvenida!"}</Text>
           <Text style={estilos.texto}>{opcionElegida.instruccion}</Text>
           {error ? <Text accessibilityRole="alert" style={estilos.error}>{error}</Text> : null}
+          {aviso ? <Text accessibilityRole="alert" style={vistas.aviso}>Tu cuenta está en revisión. {aviso}</Text> : null}
 
           <CampoMarca etiqueta="Correo electrónico" icono="aguja" placeholder="Escribe tu correo" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" value={email} onChangeText={setEmail} accessibilityLabel="Correo electrónico" returnKeyType="next" />
 
@@ -124,13 +142,27 @@ export default function LoginScreen() {
           } />
 
           <BotonMarca onPress={() => void iniciarSesion()} cargando={cargando} accessibilityLabel="Iniciar sesión">{cargando ? "Iniciando…" : "Iniciar sesión"}</BotonMarca>
+          {perfil === "cliente" && googleDisponible() ? (
+            <>
+              <Text style={[estilos.nota, vistas.centrado]}>o continúa con</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Iniciar sesión con Google" disabled={cargando} onPress={() => void iniciarConGoogle()} style={({ pressed }) => [vistas.google, (pressed || cargando) && vistas.googlePresionado]}>
+                <Text style={vistas.googleG} accessibilityElementsHidden importantForAccessibility="no">G</Text>
+                <Text style={vistas.googleTexto}>Iniciar sesión con Google</Text>
+              </Pressable>
+            </>
+          ) : null}
           {CON_RECUPERACION.includes(perfil) ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="¿Olvidaste tu contraseña?" onPress={() => router.push("/recuperar-contrasena")} hitSlop={8}>
+            <Pressable accessibilityRole="button" accessibilityLabel="¿Olvidaste tu contraseña?" onPress={() => router.push({ pathname: "/recuperar-contrasena", params: { perfil } })} hitSlop={8}>
               <Text style={[vistas.mostrarTexto, vistas.centrado]}>¿Olvidaste tu contraseña?</Text>
             </Pressable>
           ) : (
             <Text style={[estilos.nota, vistas.centrado]}>¿Olvidaste tu contraseña? Pide a la administradora que la restablezca.</Text>
           )}
+          {perfil === "cliente" ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Crear cuenta" onPress={() => router.push("/crear-cuenta")} hitSlop={8}>
+              <Text style={[estilos.nota, vistas.centrado]}>¿Aún no tienes cuenta? <Text style={vistas.mostrarTexto}>Crear cuenta</Text></Text>
+            </Pressable>
+          ) : null}
           <View style={vistas.privacidad}><IconoCostura nombre="carrete" size={16} color={tema.titulo} /><Text style={[estilos.nota, vistas.privacidadTexto]}>Tu sesión se protege en este dispositivo.</Text></View>
         </View>
         )}
@@ -140,6 +172,7 @@ export default function LoginScreen() {
 }
 
 const vistas = StyleSheet.create({
+  aviso: { ...tipo.etiqueta, color: tema.texto, backgroundColor: marca.amarilloSuave, borderColor: marca.rosaIntenso, borderWidth: 1, borderRadius: radio.campo, padding: 12 },
   scroll: { alignItems: "center" },
   hero: { width: "100%", maxWidth: 430, alignItems: "center", gap: 8 },
   logoCaja: { width: 210, height: 140, borderRadius: 24, backgroundColor: marca.blanco, alignItems: "center", justifyContent: "center", overflow: "hidden" },
@@ -160,5 +193,9 @@ const vistas = StyleSheet.create({
   radioPunto: { width: 10, height: 10, borderRadius: 5, backgroundColor: marca.moradoOscuro },
   perfilElegido: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   privacidadTexto: { flex: 1 },
+  google: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, borderRadius: 999, borderWidth: 1, borderColor: marca.lila, backgroundColor: marca.blanco, paddingHorizontal: 16 },
+  googlePresionado: { backgroundColor: marca.blancoLavanda },
+  googleG: { fontSize: 18, fontWeight: "700", color: tema.titulo },
+  googleTexto: { ...tipo.etiqueta, color: tema.texto },
   pie: { width: "100%", maxWidth: 430, fontSize: 12, lineHeight: 16, fontWeight: "700", letterSpacing: 0.48, color: tema.encabezado },
 });

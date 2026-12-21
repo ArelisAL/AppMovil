@@ -10,7 +10,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://fran-costuras-api.vercel.app/api/v1"
+        "EXPO_PUBLIC_API_URL": "https://fran-costuras-api.vercel.app/api/v1",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "776912907191-85rm4l28rntmk4876mjgh505s5f927jq.apps.googleusercontent.com"
       }
     },
     "production": {
@@ -19,7 +20,8 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://fran-costuras-api.vercel.app/api/v1"
+        "EXPO_PUBLIC_API_URL": "https://fran-costuras-api.vercel.app/api/v1",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "776912907191-85rm4l28rntmk4876mjgh505s5f927jq.apps.googleusercontent.com"
       }
     }
   },

@@ -37,7 +37,8 @@
           "cameraPermission": "Fran-Costuras usa la cámara para fotografiar las telas del inventario y el trabajo de los pedidos.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "@react-native-google-signin/google-signin"
     ],
     "extra": {
       "router": {

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { Alert } from "react-native";
 import { router } from "expo-router";
 
+import { __resetMockFileSystem } from "../../../node_modules/expo-file-system/mocks/FileSystem";
 import apiAuth from "../../../src/api/auth";
 import * as portal from "../../../src/api/portal";
 import { elegirImagen } from "../../../src/components/elegirImagen";
@@ -76,6 +77,7 @@ const cuenta: portal.EstadoCuenta = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  __resetMockFileSystem();
   jest.mocked(apiAuth.yo).mockResolvedValue(cliente);
   api.obtenerPerfilCliente.mockResolvedValue({ nombre: "Ana Pérez", correo: "ana@ejemplo.com", telefono: null });
   api.listarMisPedidosCliente.mockResolvedValue(pagina([pedido]));

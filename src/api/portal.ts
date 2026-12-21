@@ -128,7 +128,7 @@ export interface ServicioReferencial {
 
 /** COTIZACION (08/12/2026): el cliente envía la imagen del diseño para que recepción lo cotice. */
 export type TipoSolicitud = "CITA" | "NUEVO_PEDIDO" | "COTIZACION";
-export type EstadoSolicitud = "PENDIENTE" | "APROBADA" | "RECHAZADA";
+export type EstadoSolicitud = "PENDIENTE" | "APROBADA" | "RECHAZADA" | "COMPLETADA";
 
 export interface Solicitud {
   id: number;
@@ -248,4 +248,46 @@ export async function obtenerFotoDeSolicitud(id: number, fotoId: number): Promis
 /** GET /portal/solicitudes/{id}/foto/ — foto única de solicitudes antiguas. */
 export async function obtenerFotoMiSolicitud(id: number): Promise<Imagen> {
   return (await api.get<Imagen>(`/portal/solicitudes/${id}/foto/`)).data;
+}
+
+/* Cuentas nuevas del portal (08/12/2026): el cliente crea su cuenta y recepción
+ * (o la administradora) la aprueba o rechaza. Mismos endpoints que el Frontend. */
+export type EstadoSolicitudCuenta = "PENDIENTE" | "APROBADA" | "RECHAZADA";
+
+export interface SolicitudCuenta {
+  id: number;
+  nombre: string;
+  correo: string;
+  metodo: "CORREO" | "GOOGLE";
+  estado: EstadoSolicitudCuenta;
+  creada_en: string;
+  revisada_en: string | null;
+  revisada_por_nombre: string | null;
+  motivo: string;
+  ficha_existente: { id: number; nombre: string; telefono: string | null } | null;
+}
+
+/** GET /solicitudes-cuenta/ — incluye cuántas esperan aprobación. */
+export async function listarSolicitudesCuenta(estado?: EstadoSolicitudCuenta): Promise<Pagina<SolicitudCuenta> & { pendientes: number }> {
+  return (await api.get<Pagina<SolicitudCuenta> & { pendientes: number }>("/solicitudes-cuenta/", { params: estado ? { estado } : {} })).data;
+}
+
+/** POST /solicitudes-cuenta/{id}/aprobar/ */
+export async function aprobarSolicitudCuenta(id: number): Promise<SolicitudCuenta> {
+  return (await api.post<SolicitudCuenta>(`/solicitudes-cuenta/${id}/aprobar/`)).data;
+}
+
+/** POST /solicitudes-cuenta/{id}/rechazar/ — {motivo} */
+export async function rechazarSolicitudCuenta(id: number, motivo: string): Promise<SolicitudCuenta> {
+  return (await api.post<SolicitudCuenta>(`/solicitudes-cuenta/${id}/rechazar/`, { motivo })).data;
+}
+
+/** DELETE /portal/solicitudes/{id}/ — cancela mi solicitud mientras recepción no la revise. */
+export async function cancelarSolicitud(id: number): Promise<void> {
+  await api.delete(`/portal/solicitudes/${id}/`);
+}
+
+/** POST /portal/solicitudes/{id}/completar/ — marco como completa una solicitud aprobada. */
+export async function completarSolicitud(id: number): Promise<Solicitud> {
+  return (await api.post<Solicitud>(`/portal/solicitudes/${id}/completar/`)).data;
 }
