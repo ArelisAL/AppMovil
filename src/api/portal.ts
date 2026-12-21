@@ -128,7 +128,7 @@ export interface ServicioReferencial {
 
 /** COTIZACION (08/12/2026): el cliente envía la imagen del diseño para que recepción lo cotice. */
 export type TipoSolicitud = "CITA" | "NUEVO_PEDIDO" | "COTIZACION";
-export type EstadoSolicitud = "PENDIENTE" | "APROBADA" | "RECHAZADA";
+export type EstadoSolicitud = "PENDIENTE" | "APROBADA" | "RECHAZADA" | "COMPLETADA";
 
 export interface Solicitud {
   id: number;
@@ -280,4 +280,14 @@ export async function aprobarSolicitudCuenta(id: number): Promise<SolicitudCuent
 /** POST /solicitudes-cuenta/{id}/rechazar/ — {motivo} */
 export async function rechazarSolicitudCuenta(id: number, motivo: string): Promise<SolicitudCuenta> {
   return (await api.post<SolicitudCuenta>(`/solicitudes-cuenta/${id}/rechazar/`, { motivo })).data;
+}
+
+/** DELETE /portal/solicitudes/{id}/ — cancela mi solicitud mientras recepción no la revise. */
+export async function cancelarSolicitud(id: number): Promise<void> {
+  await api.delete(`/portal/solicitudes/${id}/`);
+}
+
+/** POST /portal/solicitudes/{id}/completar/ — marco como completa una solicitud aprobada. */
+export async function completarSolicitud(id: number): Promise<Solicitud> {
+  return (await api.post<Solicitud>(`/portal/solicitudes/${id}/completar/`)).data;
 }
